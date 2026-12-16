@@ -1,4 +1,4 @@
-// Mission sets: finish all three to raise your permanent score multiplier.
+// Mission sets: three at a time; each one, and each full set, feeds the Courier Rank.
 import { TEMPO } from './tempo.js';
 import { km } from './strings.js';
 const TYPES = {
@@ -38,6 +38,9 @@ const TYPES = {
   crew: { run: false, text: (n) => `High-five ${n} crewmate${n > 1 ? 's' : ''}`, target: (l) => 1 + Math.floor(l / 6) },
 };
 
+// mission types for systems that left in 4.0: a set that still holds one gets a fresh mission in its place
+const RETIRED = ['slowmo_m'];
+
 export class Missions {
   constructor(save, onComplete, onLevelUp) {
     this.save = save;
@@ -46,12 +49,17 @@ export class Missions {
     if (!Array.isArray(save.missions) || save.missions.length !== 3 || save.missions.some((m) => !TYPES[m.type])) {
       save.missions = this.makeSet(save.level);
     }
+    for (let i = 0; i < 3; i++) {
+      if (!RETIRED.includes(save.missions[i].type) || save.missions[i].done) continue;
+      const fresh = this.makeSet(save.level).find((m) => !save.missions.some((x) => x.type === m.type));
+      if (fresh) save.missions[i] = fresh;
+    }
   }
 
   get list() { return this.save.missions; }
 
   makeSet(level) {
-    const keys = Object.keys(TYPES).filter((k) => level > 1 || k !== 'hover');
+    const keys = Object.keys(TYPES).filter((k) => (level > 1 || k !== 'hover') && !RETIRED.includes(k));
     const out = [];
     while (out.length < 3) {
       const k = keys[Math.floor(Math.random() * keys.length)];
@@ -82,7 +90,7 @@ export class Missions {
       }
     }
     if (changed && this.list.every((m) => m.done)) {
-      this.save.level = Math.min(this.save.level + 1, 30);
+      // a full set pays Courier Rank XP (the rank is the multiplier now); the next set scales with it
       this.save.missions = this.makeSet(this.save.level);
       this.onLevelUp(this.save.level);
     }

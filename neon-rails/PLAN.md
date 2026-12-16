@@ -25,6 +25,18 @@ Dit document is het kompas voor de komende tijd. Elke nieuwe chat begint met dit
 - ✅ **We beginnen met Fase 0 (fundament) en Fase 1 (licht en kleur).**
 - ✅ **Het plan moet nog groter, met de nadruk op het speelplezier.** Daarom bestaat deze versie.
 
+## Voortgang
+
+| Versie | Wat | Status |
+|---|---|---|
+| 3.64 | Fase 0 (speellog, save-versie, feature-schakelaars) en Fase 1 (avondsfeer per wijk) | ✅ |
+| 3.65 | Fase 2: stijlmeter met 5 niveaus, op de beat, "net op tijd" bukken, crashlabel, "bijna je record" | ✅ |
+| 3.66 | Fase 3, deel 1: Courier Rank, save versie 2, Depot-menu (RUN · KAART · CREW · WINKEL + Vandaag), Logboek, NEON-woorden weg, rustiger HUD, nieuw resultaatscherm | ✅ |
+| 3.67 | Fase 3, deel 2: power-ups 7 → 5, Booster weg (alles terugbetaald, save versie 3) | ✅ |
+| later | Bordkrachten → uiterlijk komt samen met de Hover Tricks; renners via het verhaal komt met Akte 1 (Fase 4), zodat er niets verdwijnt zonder iets beters ervoor terug | gepland |
+
+Eerlijk erbij: het opsplitsen van `game.js` en `ui.js` uit Fase 0 doen we stap voor stap, met nieuwe modules (`style.js`, `rank.js`, `playlog.js`) in plaats van één grote verbouwing.
+
 ---
 
 # Deel A. Waarom

@@ -1,7 +1,8 @@
 import { TEMPO } from './tempo.js';
 import { goldMoves, STICKER_TOTAL } from './moves.js';
 import { km } from './strings.js';
-import { passTier } from './pass.js';
+import { rankOf } from './rank.js';
+import { on } from './features.js';
 import { totalBars } from './routes.js';
 // distances are written for the classic tempo; the tight tempo covers ~60% of the ground in the same time
 const tm = (m) => Math.round(m * TEMPO.distK / 50) * 50;
@@ -40,9 +41,9 @@ export const ACHIEVEMENTS = [
   { id: 'stick24', name: 'Collector', desc: 'Fill the whole Sticker Album', stat: 'stickerCount', goal: STICKER_TOTAL, reward: 2500 },
   { id: 'roof1', name: 'Above It All', desc: 'Reach the Rooftop Line', stat: 'rooftop', goal: 1, reward: 600 },
   { id: 'ability25', name: 'Signature Style', desc: 'Use signature abilities 25 times', stat: 'abilities', goal: 25, reward: 750 },
-  { id: 'pass30', name: 'End of the Line', desc: 'Reach tier 30 of a Rail Pass season', stat: 'passTop', goal: 30, reward: 1500 },
+  { id: 'pass30', name: 'End of the Line', desc: 'Reach Courier Rank 30', stat: 'passTop', goal: 30, reward: 1500 },
   { id: 'dist50k', name: 'Globetrotter', desc: 'Run 50 km in total', stat: 'totalDist', goal: 50000, reward: 1250 },
-];
+].filter((a) => a.stat !== 'words' || on('words')); // (retired systems drop out of the Logbook)
 
 export function achValue(save, a) {
   if (a.stat === 'best') return save.best;
@@ -50,7 +51,7 @@ export function achValue(save, a) {
   if (a.stat === 'charsOwned') return save.chars.length;
   if (a.stat === 'goldMoves') return goldMoves(save);
   if (a.stat === 'stickerCount') return save.stickers.length;
-  if (a.stat === 'passTop') return passTier(save).tier;
+  if (a.stat === 'passTop') return rankOf(save.rank && save.rank.xp).rank;
   if (a.stat === 'routeBars') return totalBars(save);
   if (a.stat === 'deepest') return -((save.glitch && save.glitch.deepest) || 0);
   return save.stats[a.stat] || 0;
@@ -90,7 +91,7 @@ export const LADDERS = [
   { id: 'hatches', name: 'Treasure Hunter', stat: 'hatches', base: 8, g: 1.65, text: (n) => `Burst ${fmt(n)} stomp hatches` },
   { id: 'routes', name: 'Route Master', stat: 'routeBars', base: 6, g: 1.5, text: (n) => `Light ${fmt(n)} route signal bars` },
   { id: 'deep', name: 'Deep Diver', stat: 'deepest', base: 5, g: 2.2, text: (n) => `Reach glitch layer \u2212${fmt(n)}` },
-];
+].filter((l) => l.stat !== 'words' || on('words'));
 
 // two significant figures, so goals read 5,000 / 9,000 / 16,000 / 29,000 rather than 16,200
 function friendly(v) {

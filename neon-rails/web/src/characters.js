@@ -17,11 +17,11 @@ export const CHARACTERS = [
     skin: 0xc68642, hair: 0x1a1a1a, style: 'spiky', hat: 0xffffff, top: 0xe8402c, top2: 0xffc928, pants: 0x22263a, shoes: 0xe8402c, sole: 0xffffff, glow: 0x2bd6c2, acc: ['scarf'] },
   { id: 'juno', name: 'Juno', cost: 18000, bio: 'Map nerd. Knows every shortcut.', perk: { shield: 4 }, perkText: 'Shield Bubble lasts 4s longer',
     skin: 0xf5d0b5, hair: 0x6b3a1e, style: 'cap', hat: 0x1e7f86, top: 0x1e7f86, top2: 0xc8925a, pants: 0x1d4f55, shoes: 0xd9b07a, sole: 0x1e7f86, glow: 0xf5d24a, acc: ['glasses'] },
-  { id: 'byte', name: 'Byte', cost: 25000, bio: 'Maintenance bot that went rogue for fun.', perk: { turbo: 2 }, perkText: 'Turbo lasts 2s longer',
+  { id: 'byte', name: 'Byte', cost: 25000, bio: 'Maintenance bot that went rogue for fun.', perk: { jetpack: 2 }, perkText: 'Jet Pack lasts 2s longer',
     skin: 0xb8c2cf, hair: 0x333a45, style: 'robot', hat: 0xb8c2cf, top: 0x4a5568, top2: 0x3ff6ff, pants: 0x2d3440, shoes: 0x9aa3ae, sole: 0x222222, glow: 0x3ff6ff, acc: [] },
-  { id: 'mika', name: 'Mika', cost: 32000, bio: 'Snowboarder who treats rails like halfpipes.', perk: { slowmo: 2 }, perkText: 'Slow-Mo lasts 2s longer',
+  { id: 'mika', name: 'Mika', cost: 32000, bio: 'Snowboarder who treats rails like halfpipes.', perk: { spring: 2 }, perkText: 'Spring Boots last 2s longer',
     skin: 0xf1c9a5, hair: 0x15131a, style: 'goggles', hat: 0x15131a, top: 0xeaf6ff, top2: 0x3fc6ff, pants: 0x9fd8f0, shoes: 0xffffff, sole: 0x9fd8f0, glow: 0x3ff6ff, acc: [] },
-  { id: 'pip', name: 'Pip', cost: 40000, bio: 'Wears the fox hood everywhere. Nobody asks.', perk: { x2: 3 }, perkText: 'Score x2 lasts 3s longer',
+  { id: 'pip', name: 'Pip', cost: 40000, bio: 'Wears the fox hood everywhere. Nobody asks.', perk: { magnet: 2 }, perkText: 'Coin Magnet lasts 2s longer',
     skin: 0xc68642, hair: 0x1a1a1a, style: 'hood', hat: 0xff7a2a, top: 0xff7a2a, top2: 0xfff0dc, pants: 0x1a1a22, shoes: 0xfff0dc, sole: 0xff7a2a, glow: 0xffd27a, acc: [] },
 ];
 

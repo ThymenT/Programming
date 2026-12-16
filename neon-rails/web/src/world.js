@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { on } from './features.js';
 import {
   LANE_W, TRAIN_H, TRAIN_W, CAR_LEN, CAR_GAP, RAMP_LEN,
   buildTrainCar, buildLowBarrier, buildHighBarrier, buildRamp, buildPowerup, buildMystery, buildLetter,
@@ -1296,7 +1297,7 @@ export class World {
   maybeItems(lane, d) {
     const y = this.surfaceAt(lane, d) + 1.15;
     if (d > this.nextPowerup && !(this.game && this.game.mods && this.game.mods.nopower)) {
-      this.addItem('power', pick(['magnet', 'magnet', 'jetpack', 'spring', 'spring', 'x2', 'shield', 'turbo', 'slowmo']), lane, d, y);
+      this.addItem('power', pick(on('powers7') ? ['magnet', 'magnet', 'jetpack', 'spring', 'spring', 'x2', 'shield', 'turbo', 'slowmo'] : ['magnet', 'magnet', 'jetpack', 'spring', 'spring', 'shield', 'shield']), lane, d, y);
       // fewer safety nets the deeper you get (up to 1.6x the spacing)
       this.nextPowerup = d + rand(260, 440) * dk() * (1 + 0.6 * clamp((d + this.spOff - 1500 * dk()) / (6000 * dk()), 0, 1));
     } else if (d > this.nextMystery) {

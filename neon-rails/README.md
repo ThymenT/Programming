@@ -43,6 +43,34 @@ The track runs through seven districts, each with its own buildings, ground, pro
 **Rooftop Line** (an elevated viaduct over the rooftops), **Frost Line** (snowfall, pines) and **Sunset Boardwalk** (open sea, palms).
 A full day–night cycle runs as you go, with clouds, sunsets, stars and lit windows.
 
+### New in 3.67: five power-ups (phase 3 of the 4.0 plan, part 2)
+
+- **Five power-ups on the track:** Coin Magnet, Jet Pack, Spring Boots, Shield Bubble and the Data Crate. Score x2 is now part of the STYLE meter, and Turbo and Slow-Mo live on as the signature abilities of Byte (Overclock) and Mika (Fresh Powder).
+- **The Score Booster is gone** from the shop and the start of a run.
+- **Every coin comes back.** Save version 3 refunds what you spent on Score x2, Turbo and Slow-Mo upgrades, plus 2,000 coins for every Score Booster you still had. A notice at start-up tells you how much.
+- **New perks** for the runners whose perk was tied to a retired power-up: Byte's Jet Pack lasts 2s longer, Mika's Spring Boots 2s longer, Pip's Coin Magnet 2s longer.
+- A mission asking for Slow-Mo is swapped for a fresh one; Mika's ability still counts for the Slow-Mo trophy.
+
+### New in 3.66: one rank, one menu (phase 3 of the 4.0 plan)
+
+- **Courier Rank (1-50)** replaces the mission level, the Rail Pass and its tiers. One bar fills from everything you do: distance, moves, style, stickers, missions, daily tasks, Weekly goals, trophies and story chapters. Each rank raises your score multiplier (up to x30) and pays its reward right away; every fifth rank is a big one (the old season outfit sets and the Signal Deck).
+- **Your progress comes along.** Save version 2: your mission level becomes your starting rank, this month's Rail Pass XP counts on top, and any pass tiers you hadn't claimed yet are paid out at once.
+- **New home screen (the Depot, first version):** one big RUN, a TODAY card (daily tasks and streak, the Daily Run and the Weekly), and three buttons: MAP, CREW and SHOP. The rank bar sits under the logo.
+- **The Logbook:** Rank, Tasks, Moves, Stickers and Trophies in one screen with tabs, behind the book icon at the top.
+- **NEON letters are gone.** Letters already collected today were paid out in coins.
+- **Calmer HUD:** one notice at a time, and the district bar steps aside for the Warden's bar or a route's goals.
+- **New results screen:** score and highlights, the rank bar, one "next goal" line, the buttons, and the rest folded under RUN DETAILS.
+
+### New in 3.65: the STYLE meter (phase 2 of the 4.0 plan)
+
+- **STYLE meter.** The combo is now a meter with five levels: ON TIME, QUICK, EXPRESS, PRIORITY and NEON (the old FLOW). Each level-up shows a short banner and gives a little buzz. The chip changes colour per level.
+- **A stumble costs one level, not everything.** Clipping a low barrier or a roof edge drops you one STYLE level. Only a real crash ends the meter.
+- **Moves on the beat.** Changing lane, jumping or rolling on the beat of the music flashes the chip, and every second hit on the beat counts as a style move.
+- **Late duck.** If you roll just after touching an overhead bar or a swinging load (within 0.12 s), you get "JUST MADE IT" and a stumble instead of a crash.
+- **Crash label.** After a crash a short label says what hit you (TRAIN, OVERHEAD BAR, LASER, ...).
+- **"So close" line.** When a run ends within 25% of your best, the results screen says how many points you were short.
+- **The music gets brighter** as your STYLE level rises.
+
 ### New in 3.64: evening neon (start of the 4.0 plan)
 
 The first step of the big plan in `PLAN.md`: every district now has its own time of day and its own colours, instead of the same pale daylight haze everywhere.

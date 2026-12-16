@@ -13,10 +13,13 @@ import { buildCharacter, CHARACTERS, BOARDS, withOutfit, boardWith, RIM } from '
 import { World, laneX, setWorldSeed, plannedSpeed, speedLevels, LOW_H } from './world.js';
 import { City, jetAltitude, tunnelCeiling, setDistrictOffset, districtAt, districtIndexAt, DISTRICTS, SEG, TUN_IN, TUN_OUT } from './city.js';
 import { weekIndex } from './challenges.js';
-import { passState, passTier, runXp, PASS_TIERS } from './pass.js';
+import { runXp } from './pass.js';
+import { addRankXp, rankOf, rankState, RANK_MAX } from './rank.js';
 import { Ghost, loadGhost, saveGhost, loadFriendGhost, GHOST_HZ } from './ghost.js';
 import { ABILITIES, CHARGE } from './abilities.js';
 import * as playlog from './playlog.js';
+import { on } from './features.js';
+import { STYLE, styleLevel, levelFloor, BEAT_WINDOW } from './style.js';
 import { Tutorial, drillSteps } from './tutorial.js';
 import { currentChallenge, weeklyState, WEEKLY_TIERS } from './challenges.js';
 import { Particles, SpeedLines } from './effects.js';
@@ -233,7 +236,7 @@ export class Game {
     this.missions = new Missions(
       save,
       (m, text) => { this.audio.play('mission'); this.ui.toast('MISSION COMPLETE', text + ' · +120 XP', 'mission'); this.vibrate(40); save.missionsDone++; this.addXp(120); },
-      (lvl) => { this.ui.toast(`MULTIPLIER x${lvl}!`, 'New missions unlocked', 'level'); },
+      () => { this.ui.toast('MISSION SET DONE!', 'Three new missions · +300 XP', 'level'); this.addXp(300); },
     );
     this.daily = new Daily(
       save,
@@ -487,7 +490,7 @@ export class Game {
     this.boosted = false;
     this.headstart = 0;
     this.p = {
-      lane: 1, fromLane: 1, x: 0, y: 0, vy: 0, grounded: true, roll: 0, jumpBuf: 0, rollBuf: 0,
+      lane: 1, fromLane: 1, x: 0, y: 0, vy: 0, grounded: true, roll: 0, jumpBuf: 0, rollBuf: 0, graceObj: null, graceT: 0,
       stumble: 0, chase: 0, invuln: 0, onRoof: false, dead: 0, lx0: 0, lt: 1, vx: 0, trick: 'tuck', trickT: 0, air: 0,
       pound: false, airMoves: [], takeoffObj: null, lastSec: null, laneHist: [], grind: null, sideDir: 0, wall: null,
     };
@@ -501,7 +504,7 @@ export class Game {
     if (this.crewSign) this.crewSign.visible = false;
     this.quietUntil = 0;
     this.abil = { charge: 0, t: 0, kind: null, freeze: 0 };
-    this.passStartTier = this.save ? passTier(this.save).tier : 0;
+    this.passStartTier = this.save ? rankOf(rankState(this.save).xp).rank : 0; this.rankGot = null;
     this.runMoves = {};
     this.runMoveCount = 0;
     this.tipAt = 7 + Math.random() * 6;
@@ -614,8 +617,9 @@ export class Game {
     this.ui.setMult(this.multiplier());
     this.ui.setCoins(0);
     this.ui.setHover(this.save.hover, false);
-    this.ui.showBoosts(this.save.headstart, this.save.booster);
-    this.boostWindow = !!(this.save.headstart || this.save.booster);
+    const boosters = on('booster') ? this.save.booster : 0;
+    this.ui.showBoosts(this.save.headstart, boosters);
+    this.boostWindow = !!(this.save.headstart || boosters);
     this.ui.setWord(this.save.word);
     this.ui.setModeTag(this.mode === 'daily' ? 'DAILY RUN' : this.challenge ? 'WEEKLY · ' + this.challenge.name : '');
     if (this.challenge) setTimeout(() => { if (this.state === 'running') this.ui.toast(this.challenge.name, this.challenge.desc, 'level'); }, playIntro ? 600 + INTRO_RUN * 1000 : 600);
@@ -684,7 +688,7 @@ export class Game {
     this.ui.flash('#ff9d1a');
     this.world.skyCoins(this.dist + 30, this.dist + 420, (d) => this.jetY(d) + 0.9);
     this.world.keepClear(this.dist + this.speed * HEADSTART_T * 1.15, this.dist);
-    this.ui.showBoosts(0, this.boosted ? 0 : this.save.booster);
+    this.ui.showBoosts(0, this.boosted || !on('booster') ? 0 : this.save.booster);
   }
 
   useBooster() {
@@ -752,14 +756,12 @@ export class Game {
     if (this.wantUpgrade) this.upgradeQuality();
   }
 
-  // Rail Pass XP; returns the tier reached so callers can celebrate a level-up
+  // Courier Rank XP; returns the rank reached so callers can celebrate a rank-up
   addXp(n) {
-    const before = passTier(this.save).tier;
-    passState(this.save).xp += Math.max(0, Math.round(n));
-    const after = passTier(this.save).tier;
-    if (after > before && this.state !== 'running') this.ui.toast(`RAIL PASS TIER ${after}!`, 'A new reward is waiting', 'level');
-    else if (after > before) this.passUp = after; // announced on the results screen
-    return after;
+    const r = addRankXp(this.save, n, this);
+    if (r.after > r.before && this.state !== 'running') { this.audio.play('mission'); this.ui.toast(`COURIER RANK ${r.after}!`, r.got.join(' · ') || 'Multiplier up', 'level'); }
+    else if (r.after > r.before) this.rankGot = [...(this.rankGot || []), ...r.got]; // shown on the results screen
+    return r.after;
   }
 
   // jetpack / Rail Launch height at d: above the gantries, down through tunnels, and up over any skyway
@@ -817,7 +819,7 @@ export class Game {
         break;
       }
       case 'byte': set('turbo', 5); this.fovKick = 1; a.t = 5; break;
-      case 'mika': set('slowmo', 6); a.freeze = 6; a.t = 6; this.audio.play('slowIn'); break;
+      case 'mika': set('slowmo', 6); a.freeze = 6; a.t = 6; this.audio.play('slowIn'); this.track('slowmo_m', 1); this.save.stats.slowmos = (this.save.stats.slowmos || 0) + 1; break;
       case 'pip': for (let i = 0; i < 4; i++) this.addCombo('fox'); set('x2', 8); a.freeze = 8; a.t = 8; break;
       default: a.kind = 'express'; set('magnet', 8); a.t = 8; break;
     }
@@ -861,6 +863,7 @@ export class Game {
 
   crash(reason, killer = null) {
     this.crashCam = null;
+    this.p.graceObj = null;
     if (this.visit && !this.tut) this.visit.clean = false;
     if (!this.tut) this.dropParcel();
     if (this.pulse && !this.tut) this.endPulse(true);
@@ -870,12 +873,16 @@ export class Game {
     if (this.tut && !this.tut.done) { this.tut.retry('Ouch! Try again'); this.p.invuln = 1; this.shake = 0.3; this.audio.play('stumble'); return; }
     this.boss.abort();
     this.audio.setMusicLevel(0); // muffle the music while you decide to revive
-    if (this.combo.count >= 2) this.ui.popup('COMBO LOST');
+    if (this.combo.count >= 2) this.ui.popup('STYLE LOST');
     this.endCombo(false);
     this.state = 'dying';
     this.p.dead = 0;
     this.deathReason = reason;
     this.killer = killer;
+    // say what hit you, in one word, so a crash never feels random
+    const what = reason === 'caught' ? 'CAUGHT BY THE DRONE' : reason === 'laser' ? 'LASER' : killer
+      ? ({ train: killer.moving && killer.vt > 0 ? 'EXPRESS TRAIN' : 'TRAIN', high: 'OVERHEAD BAR', swing: 'SWINGING LOAD', block: 'STACK', car: 'TRAFFIC', low: 'BARRIER' }[killer.kind] || '') : '';
+    if (what && !this.tut) this.ui.crashLabel(what);
     this.ui.showBoosts(0, 0);
     this.audio.play('crash');
     this.audio.jet(false);
@@ -1128,11 +1135,13 @@ export class Game {
       if (today && !dr.rewarded) { reward = Math.max(100, Math.min(600, Math.round(dist / 5))); dr.rewarded = true; s.coins += reward; }
       daily = { best: dr.best, newBest, reward, plays: dr.plays };
     }
-    // Rail Pass XP for the run
-    const tierBefore = passTier(s).tier;
+    // Courier Rank XP for the run (the bar on the results screen fills from where the run began)
+    const tierBefore = rankOf(rankState(s).xp).rank;
     const xp = runXp({ dist, moves: snap.moves, bestCombo: snap.bestCombo, stickers: snap.stickers });
-    passState(s).xp += xp;
-    const pass = { xp, tierBefore: Math.min(tierBefore, snap.passStartTier ?? tierBefore), ...passTier(s), max: PASS_TIERS };
+    const got = addRankXp(s, xp, this).got;
+    const rk = () => { const o = rankOf(rankState(s).xp); return { tier: o.rank, into: o.into, need: o.need }; };
+    const pass = { xp, tierBefore: Math.min(tierBefore, snap.passStartTier ?? tierBefore), ...rk(), max: RANK_MAX, got: [...(this.rankGot || []), ...got] };
+    this.rankGot = null;
     let weekly = null;
     const challenge = snap.mode === 'weekly' ? (this.challenge || currentChallenge()) : null;
     if (challenge) {
@@ -1141,12 +1150,12 @@ export class Game {
       w.bestDist = Math.max(w.bestDist, dist);
       w.best = Math.max(w.best, score);
       let reward = 0;
-      while (w.tiers < WEEKLY_TIERS.length && w.bestDist >= WEEKLY_TIERS[w.tiers].m) { reward += WEEKLY_TIERS[w.tiers].reward; w.tiers++; passState(s).xp += 250; pass.xp += 250; }
-      Object.assign(pass, passTier(s));
+      while (w.tiers < WEEKLY_TIERS.length && w.bestDist >= WEEKLY_TIERS[w.tiers].m) { reward += WEEKLY_TIERS[w.tiers].reward; w.tiers++; pass.got.push(...addRankXp(s, 250, this).got); pass.xp += 250; }
+      Object.assign(pass, rk());
       s.coins += reward;
       weekly = { name: challenge.name, color: challenge.color, bestDist: w.bestDist, newBest, reward, tiers: w.tiers };
     }
-    return { score, best: s.best, prevBest, isBest, coins: snap.coins, dist, mult: snap.mult, rank, daily, weekly, pass, bySystem: !!snap.bySystem, layers: snap.layers || null, route: snap.route || null };
+    return { score, best: s.best, prevBest, isBest, mode: snap.mode, coins: snap.coins, dist, mult: snap.mult, rank, daily, weekly, pass, bySystem: !!snap.bySystem, layers: snap.layers || null, route: snap.route || null };
   }
 
   // the app is going to the background with the revive card up: keep a snapshot so the run
@@ -1181,6 +1190,7 @@ export class Game {
     if (this.pulse) this.pulseJudge(action);
     if (this.boostWindow && action !== 'tap' && this.runTime > 0.6) this.closeBoosts();
     const p = this.p;
+    if (!this.pulse && (action === 'left' || action === 'right' || action === 'up' || action === 'down')) this.beatCheck(action);
     switch (action) {
       case 'left': case 'right': {
         const dir = action === 'left' ? -1 : 1;
@@ -1386,7 +1396,7 @@ export class Game {
     else if (r < 0.55) { const c = [50, 100, 150, 200, 300][Math.floor(Math.random() * 5)]; s.coins += c; sub = `+${c} coins`; }
     else if (r < 0.75) { s.hover++; sub = '+1 Hover Deck'; this.ui.setHover(s.hover, this.hover > 0); }
     else if (r < 0.88) { s.headstart++; sub = '+1 Rail Launch'; }
-    else { s.booster++; sub = '+1 Score Booster'; }
+    else if (on('booster')) { s.booster++; sub = '+1 Score Booster'; } else { s.coins += 250; sub = '+250 coins'; }
     if (this.quietLoot) return; // part of a bigger claim: the loot summary shows it
     this.audio.play('mission');
     this.ui.toast(title, sub, 'level');
@@ -1415,6 +1425,7 @@ export class Game {
   }
 
   nextLetter() {
+    if (!on('words')) return null;
     const w = todaysWord(this.save);
     if (w.done) return null;
     return w.word[w.got];
@@ -1444,17 +1455,28 @@ export class Game {
     if (['tricks', 'close', 'roofs', 'powerups', 'mystery', 'smash'].includes(type) && this.state === 'running') this.addCombo(type);
   }
 
+  flowAt() { return this.boardAbility() === 'flow' ? 5 : FLOW_AT; }
+  styleLevel() { return styleLevel(this.combo.count, this.flowAt()); }
+
   addCombo(why) {
     const c = this.combo;
+    const before = this.styleLevel();
     c.count++;
+    const lv = this.styleLevel();
+    if (lv > before && lv < 4 && this.state === 'running') {
+      // a new style level: its name, in its colour (NEON announces itself as FLOW)
+      this.ui.styleUp(STYLE[lv].name, STYLE[lv].color);
+      this.audio.play('lane');
+      this.rumble([14, 0.35]);
+    }
     c.timer = this.comboWindow();
     c.best = Math.max(c.best, c.count);
-    if (c.count >= 2) this.ui.setCombo(c.count, 1);
+    if (c.count >= 2) this.ui.setCombo(c.count, 1, lv);
     this.daily.event('combo', c.count);
     this.missions.event('combo_run', c.count);
     if (c.count > (this.save.stats.bestCombo || 0)) this.save.stats.bestCombo = c.count;
-    if (c.count >= (this.boardAbility() === 'flow' ? 5 : FLOW_AT) && !this.flow && this.state === 'running') this.setFlow(true);
-    if (c.count % 5 === 0) { this.audio.play('close'); this.ui.popup(`COMBO x${c.count}!`); }
+    if (c.count >= this.flowAt() && !this.flow && this.state === 'running') this.setFlow(true);
+    if (c.count % 5 === 0) this.audio.play('close');
   }
 
   endCombo(cashIn = true) {
@@ -1462,7 +1484,7 @@ export class Game {
     if (c.count >= 2 && cashIn) {
       const bonus = Math.round(Math.pow(Math.min(c.count, 30), 1.5) * 20 * this.multiplier());
       this.score += bonus;
-      this.ui.popup(`COMBO x${c.count} +${bonus.toLocaleString()}`);
+      this.ui.popup(`STYLE x${c.count} +${bonus.toLocaleString()}`);
       this.audio.play('power');
     }
     c.count = 0; c.timer = 0;
@@ -1793,7 +1815,32 @@ export class Game {
     p.lastSec = null;
     if (this.tut) { p.chase = 0; this.introChase = false; } // no drone during lessons
     this.missions.resetStumble();
-    this.endCombo(false);
+    this.dropStyle();
+  }
+
+  // a stumble costs one style level, not the whole chain
+  dropStyle() {
+    const c = this.combo, lv = this.styleLevel();
+    if (lv <= 1) { this.endCombo(false); return; }
+    c.count = Math.min(c.count, levelFloor(lv - 1));
+    c.timer = this.comboWindow();
+    if (this.flow && c.count < this.flowAt()) this.setFlow(false);
+    this.ui.setCombo(c.count, 1, this.styleLevel());
+    this.ui.popup(`${STYLE[lv].name} → ${STYLE[lv - 1].name}`);
+  }
+
+  // a move on the beat of the song: a small flash, and every second one adds to your style
+  beatCheck(action) {
+    const ph = this.audio.tracks && this.audio.tracks.active ? this.audio.beat() : null;
+    if (ph == null) return;
+    const off = Math.min(ph, 1 - ph);
+    if (off > BEAT_WINDOW) return;
+    const now = this.audio.ctx.currentTime; // one credit per beat at most
+    if (now - (this._lastBeatT || -9) < 0.28) return;
+    this._lastBeatT = now;
+    this.beatHits = (this.beatHits || 0) + 1;
+    this.ui.beatFlash();
+    if (this.beatHits % 2 === 0) this.addCombo('beat');
   }
 
   onTrainActivate(o) {
@@ -2068,6 +2115,7 @@ export class Game {
     this.time += dt;
     this.trackFps(dt);
     this.audio.schedule(); // keep the music fed from the render loop too
+    this.audio.setStyle(this.state === 'running' ? this.styleLevel() : -1);
 
     if (!this.photo) {
       if (this.state === 'running') {
@@ -2442,6 +2490,13 @@ export class Game {
     }
     // collisions
     const h = p.roll > 0 ? ROLL_H : STAND_H;
+    // a late duck: an overhead bar that only just caught you gives you a split second to roll. Roll in
+    // time and you scrape under with a stumble; don't, and it's a crash as before.
+    if (p.graceObj) {
+      p.graceT -= dt;
+      if (p.roll > 0 || this.pw.shield > 0 || this.hover > 0 || p.invuln > 0) { p.graceObj = null; this.ui.popup('JUST MADE IT'); this.stumble(); }
+      else if (p.graceT <= 0) { const o = p.graceObj; p.graceObj = null; this.crash('hit', o); return; }
+    }
     if (!flying && !p.wall) {
       if (this.pw.turbo > 0) {
         let hit, guard = 0;
@@ -2498,6 +2553,10 @@ export class Game {
             // running into a low barrier trips you and knocks it flying, but it isn't instant death
             this.knockOver(hit.o);
             this.stumble();
+          } else if ((hit.o.kind === 'high' || hit.o.kind === 'swing') && p.roll <= 0 && p.graceObj !== hit.o) {
+            if (!p.graceObj) { p.graceObj = hit.o; p.graceT = 0.12; }
+          } else if (hit.o === p.graceObj) {
+            // still passing under the same bar during the grace moment
           } else {
             this.crash('hit', hit.o);
             return;
@@ -2569,7 +2628,7 @@ export class Game {
     }
     if (this.coinsDirty) { this.coinsDirty = false; this.ui.setCoins(this.runCoins, true); }
     if (this.routeRun) this.updateRoute();
-    if (this.comboDirty) { this.comboDirty = false; if (this.combo.count) this.ui.setCombo(this.combo.count, Math.max(0, this.combo.timer / this.comboWindow())); }
+    if (this.comboDirty) { this.comboDirty = false; if (this.combo.count) this.ui.setCombo(this.combo.count, Math.max(0, this.combo.timer / this.comboWindow()), this.styleLevel()); }
     const sc = Math.floor(this.score);
     if (sc !== this.lastScoreShown) { this.ui.setScore(sc); this.lastScoreShown = sc; }
     this.ui.setPowers(this.pw, this.pwMax, this.hover, this.hoverMax || HOVER_T);

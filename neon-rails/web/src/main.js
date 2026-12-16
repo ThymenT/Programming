@@ -11,7 +11,7 @@ import { setLanguage } from './strings.js';
 import { hydrateIcons } from './icons.js';
 import { setupStage, viewLeft, viewSize } from './layout.js';
 
-const BUILD = '3.64.0';
+const BUILD = '3.67.0';
 window.NR_BUILD = BUILD;
 
 const params = new URLSearchParams(location.search);
@@ -294,7 +294,11 @@ async function boot() {
     const pr = save.passRollover;
     delete save.passRollover;
     writeSave(save);
-    setTimeout(() => ui.toast(`${pr.season.toUpperCase()} SEASON ENDED`, `Your ${pr.items.length} unclaimed reward${pr.items.length > 1 ? 's were' : ' was'} added: ${pr.items.slice(0, 3).join(', ')}${pr.items.length > 3 ? '…' : ''}`, 'level'), 1300);
+    setTimeout(() => ui.toast(pr.season === 'Rail Pass' ? 'RAIL PASS → COURIER RANK' : `${pr.season.toUpperCase()} SEASON ENDED`, `Your ${pr.items.length} unclaimed reward${pr.items.length > 1 ? 's were' : ' was'} added: ${pr.items.slice(0, 3).join(', ')}${pr.items.length > 3 ? '…' : ''}`, 'level'), 1300);
+  }
+  if (save.refund4) { // 4.0: three power-ups and the Score Booster left; what they cost came back
+    const n = save.refund4; delete save.refund4; writeSave(save);
+    setTimeout(() => ui.toast('POWER-UPS SIMPLIFIED', `Score x2, Turbo and Slow-Mo left the track (Byte and Mika still have them). +${n.toLocaleString()} coins back for upgrades and Boosters.`, 'level'), 1700);
   }
   if (settled) setTimeout(() => ui.toast('LAST RUN SAVED', `${settled.bySystem ? 'The app was closed mid-run. ' : ''}${settled.score.toLocaleString()} points and ${settled.dist.toLocaleString()}m counted${settled.isBest ? ' · NEW BEST!' : ''}`, 'level'), 900);
   if (crashedAt >= 0 || CRASHED) {

@@ -140,6 +140,15 @@ export class Audio {
 
   // extra music layer while FLOW or a Coin Frenzy is on
   setHype(on) { this.hype = on; if (this.musicEngine) this.musicEngine.hype = on; }
+  // style level 0..4 (see style.js); -1 = outside a run, the song as recorded
+  setStyle(level) {
+    if (!this.styleHi || level === this._style) return;
+    this._style = level;
+    const hi = level < 0 ? 0 : [-2, -1, 0, 1.2, 2.4][level], lo = level < 0 ? 0 : [0, 0, 0, 0.8, 2.2][level];
+    const t = this.ctx.currentTime;
+    this.styleHi.gain.setTargetAtTime(hi, t, 0.35);
+    this.styleLo.gain.setTargetAtTime(lo, t, 0.35);
+  }
   // the percussion stem for a Warden fight and FLOW
   setDrive(on) { this.drive = on; if (this.musicEngine) this.musicEngine.drive = on; }
   // inside a tunnel everything gets a little muffled; on the way out it opens up smoothly
@@ -298,7 +307,11 @@ export class Audio {
       this.sfx.connect(this.master);
       this.mus = this.ctx.createGain();
       this.mus.gain.value = 0.0;
-      this.mus.connect(this.master);
+      // STYLE: the music opens up as your style level climbs (a high shelf for air, a low shelf for
+      // weight at NEON). Gentle on purpose: the song never sounds broken at the bottom level.
+      this.styleHi = this.ctx.createBiquadFilter(); this.styleHi.type = 'highshelf'; this.styleHi.frequency.value = 5200; this.styleHi.gain.value = 0;
+      this.styleLo = this.ctx.createBiquadFilter(); this.styleLo.type = 'lowshelf'; this.styleLo.frequency.value = 110; this.styleLo.gain.value = 0;
+      this.mus.connect(this.styleHi); this.styleHi.connect(this.styleLo); this.styleLo.connect(this.master);
       // dropout meter: listens to the music bus and logs any stretch of digital silence while a song
       // should be playing (Settings shows it), so a cut-out on a real phone shows up as a number
       try { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 2048; this.mus.connect(this.meter); this.meterBuf = new Float32Array(2048); } catch (e) { this.meter = null; }

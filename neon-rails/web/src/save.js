@@ -1,4 +1,6 @@
 // Persistent save data (localStorage, wrapped so blocked storage never breaks the game)
+import { payOutPass } from './pass.js';
+import { xpForRank, rankOf, rankMult, RANK_MAX } from './rank.js';
 const KEY = 'neonrails.save.v1';
 
 export const UPGRADES = {
@@ -23,10 +25,38 @@ export const WORD_REWARD = 600;
 
 // Save format version. Each step in MIGRATIONS turns a save of version n into version n + 1;
 // loadSave runs them in order, so a save from any older build arrives in the current shape.
-export const SAVE_VER = 1;
+export const SAVE_VER = 3;
 const MIGRATIONS = [
   // 0 → 1: saves from before 3.64 carry no version; nothing changes in their shape
   (d) => d,
+  // 1 → 2 (4.0): the mission level and the Rail Pass become one Courier Rank. Your level is your
+  // starting rank, this season's pass XP counts on top, and pass tiers you reached but never
+  // claimed are paid out now. Today's half-spelled NEON word is paid in coins (words are gone).
+  (d) => {
+    const lvl = Math.max(1, Math.min(30, Math.floor(+d.level) || 1));
+    let px = 0;
+    if (d.pass && d.pass.xp > 0) { px = Math.floor(d.pass.xp); payOutPass(d, 'Rail Pass'); if (d.passRollover) d.passRollover.season = 'Rail Pass'; }
+    const xp = xpForRank(lvl) + px, r = rankOf(xp).rank;
+    d.rank = { xp, paid: r };
+    d.level = rankMult(r);
+    if (d.word && !d.word.done && d.word.got > 0) { d.coins = (d.coins || 0) + 100 * d.word.got; d.word.done = true; }
+    return d;
+  },
+  // 2 → 3 (4.0): Score x2, Turbo and Slow-Mo leave the track (the style meter, Byte and Mika do that
+  // now) and the Score Booster leaves the shop. Every coin spent on them comes back.
+  (d) => {
+    let back = 0;
+    for (const k of ['x2', 'turbo', 'slowmo']) {
+      const lv = Math.max(0, Math.min(UPGRADE_COSTS.length, Math.floor(+(d.upgrades && d.upgrades[k]) || 0)));
+      for (let i = 0; i < lv; i++) back += UPGRADE_COSTS[i];
+      if (d.upgrades) d.upgrades[k] = 0;
+    }
+    back += Math.max(0, Math.floor(+d.booster || 0)) * ITEMS.booster.cost;
+    d.booster = 0;
+    d.coins = (d.coins || 0) + back;
+    if (back) d.refund4 = back; // told once, at boot
+    return d;
+  },
 ];
 export function migrate(d) {
   let v = Math.max(0, Math.floor(+d.ver || 0));
@@ -41,7 +71,7 @@ const DEFAULT = () => ({
   coins: 0,
   hover: 2,
   headstart: 1,
-  booster: 1,
+  booster: 0, // (the Score Booster left in 4.0)
   upgrades: { magnet: 0, jetpack: 0, spring: 0, x2: 0, shield: 0, turbo: 0, slowmo: 0 },
   chars: ['zip'],
   char: 'zip',
@@ -60,6 +90,7 @@ const DEFAULT = () => ({
   moveTips: 0,
   weekly: { week: -1, bestDist: 0, best: 0, tiers: 0, plays: 0 },
   pass: { season: '', xp: 0, claimed: [] },
+  rank: { xp: 0, paid: 1 }, // Courier Rank (4.0): lifetime XP, and the highest rank already paid out
   passItems: [],
   settings: { sound: true, music: true, vibration: true, quality: 'auto', swipe: 1, lefty: false, shake: true, coinSound: 'chime', footsteps: true, showFps: false, ghost: true, vibeLevel: 1, coinVibe: true, colorblind: false, reduceMotion: null, bigHud: false, autoLevel: 2, autoCap: 0, qualityManual: false, musicVol: 1, sfxVol: 1, fpsCap: 60, batterySaver: false, doubleTapHover: true, intro: true, controls: 'swipe', cleanRuns: 0, assistSpeed: 1, assistStumble: false, assistRevive: false },
   dailyTasks: null,
@@ -175,6 +206,7 @@ export function importSave(code) {
   for (const id of Object.keys(data.moves.claimed)) data.moves.claimed[id] = Math.max(0, Math.min(3, Math.floor(+data.moves.claimed[id]) || 0));
   if (!data.word || !WORDS.includes(data.word.word)) data.word = { date: '', word: '', got: 0, done: false };
   data.top = (Array.isArray(data.top) ? data.top : []).filter((r) => r && typeof r.score === 'number').slice(0, 10);
+  data.rank = { xp: Math.max(0, Math.min(xpForRank(RANK_MAX) + 1e6, Math.floor(+(data.rank && data.rank.xp)) || 0)), paid: Math.max(1, Math.min(RANK_MAX, Math.floor(+(data.rank && data.rank.paid)) || 1)) };
   data.ver = Math.max(0, Math.min(SAVE_VER, Math.floor(+obj.ver || 0)));
   return migrate(data);
 }

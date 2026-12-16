@@ -40,25 +40,28 @@ export function passState(save) {
   const k = seasonKey();
   if (!save.pass || save.pass.season !== k) {
     // season rollover: tiers you reached but never claimed are granted, not lost
-    if (save.pass && save.pass.season && save.pass.xp > 0) {
-      const old = save.pass, tier = tierOf(old.xp), got = [];
-      const track = seasonRewards(old.season);
-      for (let t = 1; t <= tier; t++) {
-        if ((old.claimed || []).includes(t)) continue;
-        const r = track[t];
-        if (r.kind === 'mystery') { save.coins += 300; got.push('+300 coins (data crate)'); } // no box animation at boot
-        else got.push(grantReward(save, r, null));
-      }
-      const b = bonusOf(old);
-      for (let i = b.claimed; i < b.earned; i++) {
-        const r = bonusReward(i);
-        if (r.kind === 'mystery') { save.coins += 300; got.push('+300 coins (data crate)'); } else got.push(grantReward(save, r, null));
-      }
-      if (got.length) save.passRollover = { season: seasonNameOfKey(old.season), items: got };
-    }
+    if (save.pass && save.pass.season && save.pass.xp > 0) payOutPass(save, seasonNameOfKey(save.pass.season));
     save.pass = { season: k, xp: 0, claimed: [] };
   }
   return save.pass;
+}
+// grant every tier (and bonus crate) of the stored pass that was reached but never claimed
+export function payOutPass(save, label) {
+  const old = save.pass, tier = tierOf(old.xp), got = [];
+  const track = seasonRewards(old.season);
+  for (let t = 1; t <= tier; t++) {
+    if ((old.claimed || []).includes(t)) continue;
+    const r = track[t];
+    if (r.kind === 'mystery') { save.coins += 300; got.push('+300 coins (data crate)'); } // no box animation at boot
+    else got.push(grantReward(save, r, null));
+  }
+  const b = bonusOf(old);
+  for (let i = b.claimed; i < b.earned; i++) {
+    const r = bonusReward(i);
+    if (r.kind === 'mystery') { save.coins += 300; got.push('+300 coins (data crate)'); } else got.push(grantReward(save, r, null));
+  }
+  if (got.length) save.passRollover = { season: label, items: got };
+  old.claimed = Array.from({ length: tier }, (_, i) => i + 1); old.bonus = b.earned;
 }
 function tierOf(xp) { let t = 0; while (t < PASS_TIERS && xp >= tierXp(t)) { xp -= tierXp(t); t++; } return t; }
 export function passTier(save) {

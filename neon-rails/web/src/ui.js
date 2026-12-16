@@ -5,6 +5,8 @@ import { routeSpec, routeRec, routeOpen, objText, totalBars, MAX_BARS, PER_CHAPT
 import { DISTRICTS } from './city.js';
 import { STORIES, storyId } from './story.js';
 import * as playlog from './playlog.js';
+import { on } from './features.js';
+import { STYLE, styleLevel } from './style.js';
 import { UPGRADES, UPGRADE_COSTS, ITEMS, writeSave, upgradeDuration, todaysWord, WORD_REWARD, exportSave, importSave, freezeSaves } from './save.js';
 import { CHARACTERS, BOARDS, OUTFITS, OUTFIT_COST, DECK_COLORS, DECK_PATTERNS, DECK_PATTERN_NAMES, DECK_STICKERS, DECK_TRAILS, DECK_TRAIL_NAMES, MAX_STICKERS } from './characters.js';
 import { loadGhost, encodeGhost, decodeGhost, saveFriendGhost } from './ghost.js';
@@ -17,16 +19,16 @@ import { ABILITIES } from './abilities.js';
 import { makeShareCard, preloadShareArt } from './sharecard.js';
 import { popIn, countTo, spring } from './spring.js';
 import { LANGS, tr, km } from './strings.js';
-import { OUTFIT_SETS, PASS_TIERS, passBonus, claimBonus, bonusReward, seasonRewards, passState, passTier, passClaimable, rewardLabel, grantReward, seasonName, msToSeasonEnd, tierXp, ownsSet } from './pass.js';
+import { OUTFIT_SETS, grantReward, ownsSet } from './pass.js';
+import { rankOf, rankState, rankReward, rankRewardLabel, rankNeed, xpForRank, RANK_MAX, MULT_MAX } from './rank.js';
 import { MOVES, MOVE, TIERS, FLOW_AT, moveCount, moveTier, moveClaimable, movesClaimable, STICKERS, ALBUM_ORDER, PAGE_REWARD, STICKER_TOTAL, stickerId, pageDone, albumClaimable, stickerFace, moveIcon } from './moves.js';
 
 const $ = (id) => document.getElementById(id);
 // menu tiles that unlock over the first runs: [button, runs needed, name, what it is]
-const UNLOCKS = [
-  ['btnMoves', 2, 'MOVES', 'Special moves, combos and mastery stars: see what you can pull off'],
-  ['btnAlbum', 3, 'STICKERS', 'Rare stickers hide on roofs and above rails in every district'],
-  ['btnTrophies', 4, 'TROPHIES', 'Milestones, plus endless trophies that level up forever'],
-];
+const UNLOCKS = []; // (4.0: Moves, Stickers and Trophies live in the Logbook, open from the start)
+// the Logbook: one screen with tabs, made of the panels that used to be separate menu tiles
+const rankOfSet = (set) => { for (let r = 5; r <= 50; r += 5) { const w = rankReward(r); if (w && w.set === set) return r; } return '?'; };
+const LOG_TABS = [['pass', 'RANK'], ['missions', 'TASKS'], ['moves', 'MOVES'], ['album', 'STICKERS'], ['trophies', 'TROPHIES']];
 const SKIP_COST = 1000;
 const PANELS = ['shop', 'missions', 'settings', 'trophies', 'profile', 'chars', 'moves', 'album', 'pass', 'routes'];
 
@@ -94,11 +96,17 @@ export class UI {
         this.toast('NOT YET', `Unlocks after ${n} runs · ${Math.max(0, n - this.save.stats.runs)} to go`, '');
       });
     }
-    click('btnTrophies', () => this.openTrophies());
-    click('btnMoves', () => this.openMoves());
+    click('btnLog', () => this.openPass());
     click('btnPass', () => this.openPass());
+    // the Logbook's tab strip sits on top of each of its five screens
+    const openers = { pass: () => this.openPass(), missions: () => this.openMissions(), moves: () => this.openMoves(), album: () => this.openAlbum(), trophies: () => this.openTrophies() };
+    for (const [id] of LOG_TABS) {
+      const panel = $(id), h2 = panel.querySelector('.phead h2');
+      if (h2) { h2.textContent = 'LOGBOOK'; h2.removeAttribute('data-i18n'); }
+      panel.querySelector('.phead').insertAdjacentHTML('afterend', `<div class="tabs logtabs">${LOG_TABS.map(([t, n]) => `<button data-log="${t}" class="${t === id ? 'on' : ''}">${n}<span class="dot hidden" data-logdot="${t}"></span></button>`).join('')}</div>`);
+      panel.querySelectorAll('.logtabs button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (b.dataset.log === id) return; this.audio.play('click'); openers[b.dataset.log](); }));
+    }
     click('passClose', () => this.closePanel('pass'));
-    click('btnAlbum', () => this.openAlbum());
     click('movesClose', () => this.closePanel('moves'));
     click('albumClose', () => this.closePanel('album'));
     click('btnProfile', () => this.openProfile());
@@ -224,40 +232,33 @@ export class UI {
     $('mCoins').textContent = this.save.coins.toLocaleString();
     $('mMult').textContent = 'x' + this.save.level;
     const open = this.game.daily.list.filter((t) => !t.done).length;
-    // menu badges only call for attention when there's something to collect: missions pay out on
-    // their own, so their badge just turns into a quiet tick once today's set is done
+    // the Today card: daily tasks, streak, today's course and the week's twist, in one place
+    const streak = (this.save.daily && this.save.daily.streak) || 0;
+    $('todayInfo').textContent = (open ? `${3 - open}/3 tasks` : 'Tasks done') + (streak > 1 ? ` · day ${streak}` : '');
     $('missionDot').textContent = '✔';
     $('missionDot').classList.toggle('hidden', open > 0);
     $('missionDot').classList.toggle('ok', open === 0);
     const dr = this.save.dailyRun;
     const today = this.game.dailyKey();
-    $('dailyBest').textContent = dr.date === today && dr.plays ? `Today's best: ${dr.best.toLocaleString()}` : 'New course · bonus coins';
+    $('dailyBest').textContent = dr.date === today && dr.plays ? `Best ${dr.best.toLocaleString()}` : 'New course';
     const ch = currentChallenge(), w = weeklyState(this.save);
     $('weeklyName').textContent = ch.name;
-    $('weeklyInfo').textContent = w.tiers >= WEEKLY_TIERS.length ? `All goals done · best ${km(w.bestDist)}` : `Goal ${w.tiers + 1}/3 · ${km(WEEKLY_TIERS[w.tiers].m)} in 1 run`;
+    $('weeklyInfo').textContent = w.tiers >= WEEKLY_TIERS.length ? 'All goals done' : `Goal ${w.tiers + 1}/3`;
     $('btnWeekly').style.setProperty('--wc', ch.color);
-    const gs = this.save.glitch;
     this.renderGlitchButtons();
     const tb = totalBars(this.save);
-    $('routesInfo').textContent = tb ? `${tb} / ${MAX_BARS} signal bars` : 'Short courses · 3 objectives each';
-    const c = claimable(this.save);
-    $('trophyDot').textContent = c;
-    $('trophyDot').classList.toggle('hidden', c === 0);
-    const pt = passTier(this.save);
-    $('passTier').textContent = `TIER ${pt.tier}/${PASS_TIERS}`;
-    $('passName').textContent = `RAIL PASS › ${seasonName().toUpperCase()}`; // says what it is and that it opens
-    $('btnPass').style.setProperty('--sart', `url(assets/art/banner-season-${seasonName().toLowerCase().replace(/ /g, '-')}.webp)`);
+    $('routesInfo').textContent = tb ? `${tb}/${MAX_BARS}` : '';
     // full-screen panels sit on the painted menu backdrop that matches the time of day in the city
     document.body.style.setProperty('--panelArt', `url(assets/art/banner-menu-${(this.game.city && this.game.city.night > 0.5) ? 'night' : 'day'}.webp)`);
-    $('passFill').style.width = pt.tier >= PASS_TIERS ? '100%' : `${(pt.into / pt.need) * 100}%`;
+    const rk = rankOf(rankState(this.save).xp);
+    $('passTier').textContent = `RANK ${rk.rank}`;
+    $('passName').textContent = rk.max ? 'COURIER RANK · MAX' : `NEXT: ${rankRewardLabel(rk.rank + 1, this.save).toUpperCase()}`;
+    $('passFill').style.width = rk.max ? '100%' : `${(rk.into / rk.need) * 100}%`;
+    $('btnPass').classList.toggle('max', rk.max);
     this.updatePassDot();
-    $('btnPass').classList.toggle('max', pt.tier >= PASS_TIERS);
-    const mc = movesClaimable(this.save);
-    $('movesDot').textContent = mc;
-    $('movesDot').classList.toggle('hidden', mc === 0);
-    const ac = albumClaimable(this.save);
-    $('albumDot').textContent = ac;
-    $('albumDot').classList.toggle('hidden', !ac);
+    const logN = claimable(this.save) + movesClaimable(this.save) + albumClaimable(this.save);
+    $('logDot').textContent = logN;
+    $('logDot').classList.toggle('hidden', !logN);
     this.applyUnlocks();
     this.layoutHome();
   }
@@ -691,12 +692,34 @@ export class UI {
     this._stT = setTimeout(() => { box.innerHTML = ''; }, 2400);
   }
 
-  setCombo(count, frac) {
+  // the STYLE chip: level name and chain length, coloured by level, with the time left to keep it going
+  setCombo(count, frac, level = styleLevel(count)) {
     const el = $('combo');
     if (count < 2) { el.classList.add('hidden'); this._combo = 0; return; }
     el.classList.remove('hidden');
-    if (this._combo !== count) { el.firstChild.textContent = `COMBO x${count}`; this._combo = count; }
+    if (this._combo !== count || this._styleLv !== level) {
+      el.firstChild.textContent = `${STYLE[level].name} · x${count}`;
+      if (this._styleLv !== level) { el.dataset.lv = level; this._styleLv = level; }
+      this._combo = count;
+    }
     el.querySelector('u').style.transform = `scaleX(${frac})`;
+  }
+
+  styleUp(name, color) {
+    const el = document.createElement('div');
+    el.className = 'popup styleUp';
+    el.textContent = name + '!';
+    el.style.color = color;
+    const box = $('popups');
+    while (box.children.length) box.firstChild.remove();
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+
+  // a move on the beat: the score box gives a small kick
+  beatFlash() {
+    const el = $('combo').classList.contains('hidden') ? $('score') : $('combo');
+    el.classList.remove('onbeat'); void el.offsetWidth; el.classList.add('onbeat');
   }
 
   setHover(count, active) {
@@ -717,7 +740,7 @@ export class UI {
   }
 
   setWord(w) {
-    $('word').innerHTML = w.done ? '' : [...w.word].map((ch, i) => `<i class="${i < w.got ? 'on' : ''}">${ch}</i>`).join('');
+    $('word').innerHTML = w.done || !on('words') ? '' : [...w.word].map((ch, i) => `<i class="${i < w.got ? 'on' : ''}">${ch}</i>`).join('');
   }
 
   // the Warden's bar (null hides it): 10 segments, and which phase of the fight it's in
@@ -897,7 +920,8 @@ export class UI {
 
   popup(text) {
     const box = $('popups');
-    while (box.children.length > 2) box.firstChild.remove();
+    // one notice at a time, in one row under the top of the screen: a new one replaces the last
+    while (box.children.length) box.firstChild.remove();
     const used = new Set([...box.children].map((c) => +c.dataset.slot));
     let slot = 0;
     while (used.has(slot)) slot++;
@@ -908,6 +932,15 @@ export class UI {
     el.textContent = text;
     box.appendChild(el);
     setTimeout(() => el.remove(), 950);
+  }
+
+  // after a crash: one word for what hit you, under the middle of the screen
+  crashLabel(text) {
+    const el = document.createElement('div');
+    el.className = 'crashLabel';
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
   }
 
   // a brief glow around the screen edges (gentler than a full-screen flash)
@@ -1177,8 +1210,13 @@ export class UI {
     const nearHtml = near.map(({ m, tier, n, need }) => `<div class="nearmv" style="--mc:${m.color}">${moveIcon(m, 18)}<div><b>${m.name}</b><small>${(need - n).toLocaleString()} more for star ${tier + 1}</small><i><u style="width:${Math.min(100, (n / need) * 100).toFixed(1)}%"></u></i></div><em>${'★'.repeat(tier + 1)}</em></div>`).join('');
     const hl = this.game.bestHighlights ? this.game.bestHighlights() : [];
     this.lastHighlights = hl;
-    $('resMoves').innerHTML = (hl.length ? `<div class="sectitle center">HIGHLIGHTS</div><div class="hlstrip">${hl.map((h) => `<figure><img src="${h.c.toDataURL('image/jpeg', 0.8)}" alt=""><figcaption>${h.label}</figcaption></figure>`).join('')}</div>` : '')
-      + (chips.length ? `<div class="sectitle center">MOVES THIS RUN · BEST COMBO x${this.game.combo.best || 0}</div><div class="runmoves">${chips.join('')}</div>` : '')
+    // "you were close": a near miss on your record pulls you back for one more run
+    const gap = !r.isBest && r.best > 0 && r.mode !== 'route' ? r.best - r.score : -1;
+    const close = gap > 0 && r.score >= r.best * 0.75 ? `<div class="soclose">Only <b>${gap.toLocaleString()}</b> points short of your best. One more?</div>` : '';
+    $('resHl').innerHTML = hl.length ? `<div class="hlstrip">${hl.map((h) => `<figure><img src="${h.c.toDataURL('image/jpeg', 0.8)}" alt=""><figcaption>${h.label}</figcaption></figure>`).join('')}</div>` : '';
+    $('resGoal').innerHTML = close || this.nextGoal(r);
+    $('resMore').open = false;
+    $('resMoves').innerHTML = (chips.length ? `<div class="sectitle center">MOVES THIS RUN · BEST STYLE x${this.game.combo.best || 0}</div><div class="runmoves">${chips.join('')}</div>` : '')
       + (nearHtml ? `<div class="sectitle center">ALMOST MASTERED</div><div class="nearmvs">${nearHtml}</div>` : '');
     $('resDaily').innerHTML = r.daily ? `<div class="wordcard fc-daily"><div><b class="fct">DAILY RUN${r.daily.newBest ? ' · NEW BEST!' : ''}</b>
       <div class="hint left">Today's best ${r.daily.best.toLocaleString()} · attempt ${r.daily.plays}${r.daily.reward ? ` · +${r.daily.reward} coins` : ''}</div></div>
@@ -1189,8 +1227,9 @@ export class UI {
     if (r.pass) {
       const p = r.pass, up = p.tier > p.tierBefore;
       const pct = p.tier >= p.max ? 100 : (p.into / p.need) * 100;
-      $('resDaily').insertAdjacentHTML('afterbegin', `<div class="passbar inline"><span class="pt"><b>+${p.xp.toLocaleString()} XP</b><small>${up ? `TIER ${p.tierBefore} → ${p.tier}!` : `RAIL PASS · TIER ${p.tier}`}</small></span><span class="px"><i style="width:${pct}%"></i></span></div>`);
-    }
+      $('resRankbar').innerHTML = (`<div class="passbar inline rankbar"><span class="pt"><b>+${p.xp.toLocaleString()} XP</b><small>${up ? `RANK ${p.tierBefore} → ${p.tier}!` : `COURIER RANK ${p.tier}`}</small></span><span class="px"><i style="width:${pct}%"></i></span></div>`
+        + (p.got && p.got.length ? `<div class="hint rankgot">${p.got.slice(0, 4).join(' · ')}</div>` : ''));
+    } else $('resRankbar').innerHTML = '';
     if (r.layers) {
       const L = r.layers;
       const span = L.deepest < 0 && L.highest > 0 ? `Deepest layer ${layerName(L.deepest)} · highest ${layerName(L.highest)}` : L.deepest < 0 ? `Down to layer ${layerName(L.deepest)}` : `Up to layer ${layerName(L.highest)}`;
@@ -1212,14 +1251,14 @@ export class UI {
     $('resTitle').textContent = r.isBest ? 'NEW BEST!' : 'RUN OVER';
     $('resTitle').style.color = r.isBest ? 'var(--gold)' : '';
     // the Rail Pass bar fills from where you were before this run
-    const pb = $('resDaily').querySelector('.passbar .px i');
+    const pb = $('resRankbar').querySelector('.passbar .px i');
     if (pb && r.pass) {
       const p = r.pass, up = p.tier > p.tierBefore;
       const end = p.tier >= p.max ? 100 : (p.into / p.need) * 100;
       const start = up ? 0 : Math.max(0, ((p.into - p.xp) / p.need) * 100);
       pb.style.transition = 'none'; pb.style.width = `${start}%`;
       requestAnimationFrame(() => requestAnimationFrame(() => { pb.style.transition = ''; pb.style.width = `${end}%`; }));
-      if (up) pb.closest('.passbar').querySelector('small').insertAdjacentHTML('beforeend', '<span class="tierup">TIER UP</span>');
+      if (up) pb.closest('.passbar').querySelector('small').insertAdjacentHTML('beforeend', '<span class="tierup">RANK UP</span>');
     }
     // count the score and coins up, with soft ticks
     const t0 = performance.now() + 250, dur = r.score > 0 ? Math.min(1500, 700 + Math.log10(r.score + 1) * 150) : 300;
@@ -1237,6 +1276,19 @@ export class UI {
       else if (r.isBest) this.audio.play('mission');
     };
     requestAnimationFrame(step);
+  }
+
+  // one line under the rank bar that says what to go for next
+  nextGoal(r) {
+    const s = this.save, rk = rankOf(rankState(s).xp);
+    if (r.mode === 'route' || r.layers) return '';
+    const open = (this.game.missions.list || []).filter((m) => !m.done);
+    if (!rk.max && r.pass && r.pass.xp > 0) {
+      const runs = Math.max(1, Math.ceil((rk.need - rk.into) / r.pass.xp));
+      if (runs <= 2) return `<div class="nextgoal">${runs === 1 ? 'One more run' : 'Two more runs'} to <b>RANK ${rk.rank + 1}</b>: ${rankRewardLabel(rk.rank + 1, s)}</div>`;
+    }
+    if (open.length) { const m = open.sort((a, b) => b.progress / b.target - a.progress / a.target)[0]; return `<div class="nextgoal"><b>NEXT</b> ${this.game.missions.text(m)} · ${Math.floor(m.progress).toLocaleString()}/${m.target.toLocaleString()}</div>`; }
+    return rk.max ? '' : `<div class="nextgoal"><b>RANK ${rk.rank + 1}</b> ${rankRewardLabel(rk.rank + 1, s)}</div>`;
   }
 
   dailyRows() {
@@ -1263,6 +1315,7 @@ export class UI {
   }
 
   wordCard() {
+    if (!on('words')) return '';
     const w = todaysWord(this.save);
     if (w.done) return `<div class="wordcard slim"><b class="fct">DAILY SIGNAL</b><span class="ok">${ic('check', 14, 'ok')} DONE · NEW WORD TOMORROW</span></div>`;
     const tiles = [...w.word].map((ch, i) => `<i class="${w.done || i < w.got ? 'on' : ''}">${ch}</i>`).join('');
@@ -1271,7 +1324,7 @@ export class UI {
 
   missionRows(compact) {
     // on the results screen each card shows what it pays, and the header what finishing all three does
-    const head = compact ? `<div class="sectitle">MISSIONS · FINISH ALL 3 TO REACH x${Math.min(30, this.save.level + 1)}</div>` : '';
+    const head = compact ? '<div class="sectitle">MISSIONS · ALL 3 FOR +300 XP</div>' : '';
     return head + this.game.missions.list.map((m, i) => {
       const pct = Math.min(100, (m.progress / m.target) * 100);
       // skipping costs real coins: a quiet secondary button that asks for a second tap, never reward-gold
@@ -1325,8 +1378,8 @@ export class UI {
   _renderMissions() {
     $('msCoins').textContent = this.save.coins.toLocaleString();
     const body = $('missBody');
-    body.innerHTML = `<div class="multcard"><small class="lbl">SCORE MULTIPLIER</small><b>x${this.save.level}</b>
-      <small class="sub">Complete all 3 missions to reach x${Math.min(30, this.save.level + 1)} permanently</small></div>` + this.missionRows(false) + this.dailyRows() + this.weeklyCard() + this.wordCard();
+    body.innerHTML = `<div class="multcard"><small class="lbl">SCORE MULTIPLIER · RANK ${rankOf(rankState(this.save).xp).rank}</small><b>x${this.save.level}</b>
+      <small class="sub">Missions and daily tasks feed your Courier Rank. All 3 missions: +300 XP bonus</small></div>` + this.missionRows(false) + this.dailyRows() + this.weeklyCard() + this.wordCard();
     body.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (this.save.coins < SKIP_COST) { this.audio.play('deny'); return; }
@@ -1438,11 +1491,12 @@ export class UI {
   renderPass() { this.keepScroll('passBody', () => this._renderPass()); }
 
   // the menu's "N TO CLAIM" and the panel's CLAIM button always come from the same count
+  // rank rewards are paid on the spot; what's left to claim lives on the Logbook tabs
   updatePassDot() {
-    const pc = passClaimable(this.save);
-    $('passDot').textContent = pc ? `${pc} TO CLAIM` : '';
-    $('passDot').classList.toggle('hidden', !pc);
-    return pc;
+    $('passDot').classList.add('hidden');
+    const n = { trophies: claimable(this.save), moves: movesClaimable(this.save), album: albumClaimable(this.save) };
+    document.querySelectorAll('[data-logdot]').forEach((d) => { const k = n[d.dataset.logdot] || 0; d.textContent = k; d.classList.toggle('hidden', !k); });
+    return 0;
   }
 
   // a before/after snapshot of everything a reward can give, for the loot summary
@@ -1472,70 +1526,27 @@ export class UI {
     ok.onclick = (e) => { e.stopPropagation(); this.audio.play('click'); $('loot').classList.add('hidden'); };
   }
 
+  // the RANK tab: where you are, what every rank pays, and how XP is earned
   _renderPass() {
-    const s = this.save, p = passState(s), pt = passTier(s);
+    const s = this.save, rk = rankOf(rankState(s).xp);
     $('paCoins').textContent = s.coins.toLocaleString();
-    const ms = msToSeasonEnd(), days = Math.floor(ms / 86400000), hours = Math.floor((ms % 86400000) / 3600000);
-    const ready = this.updatePassDot(), bonus = passBonus(s);
-    let html = `<div class="seasonart" style="background-image:url(assets/art/banner-season-${seasonName().toLowerCase().replace(/ /g, '-')}.webp)"></div><div class="multcard"><small class="lbl">SEASON · ${seasonName().toUpperCase()}</small><b>TIER ${pt.tier}</b>
-      <small class="sub">${pt.tier >= PASS_TIERS ? (bonus.maxed ? 'Season complete! Every bonus crate earned' : `Season complete! ${bonus.into.toLocaleString()} / ${bonus.need.toLocaleString()} XP to the next bonus crate`) : `${pt.into.toLocaleString()} / ${pt.need.toLocaleString()} XP to tier ${pt.tier + 1}`} · ends in ${days}d ${hours}h</small>
-      <div class="prog" style="margin-top:10px"><i style="width:${pt.tier >= PASS_TIERS ? (bonus.into / bonus.need) * 100 : (pt.into / pt.need) * 100}%"></i></div></div>
-      <div class="hint note">Earn XP by running (distance, special moves, combos, stickers), finishing missions (+120), daily challenges (+150, all three +300) and Weekly goals (+250). The tier 10, 20 and 30 rewards are yours to keep forever.</div>`;
-    if (ready) html += `<button class="btn gold" id="passClaimAll">CLAIM ${ready} REWARD${ready > 1 ? 'S' : ''}</button>`;
-    const track = seasonRewards();
-    for (let t = 1; t <= PASS_TIERS; t++) {
-      const r = track[t], got = p.claimed.includes(t), reached = t <= pt.tier;
-      const big = r.kind === 'outfit' || r.kind === 'board';
-      const btn = got ? '<div class="buy got mini">✔</div>' : reached ? `<button class="buy mini" data-ptier="${t}">CLAIM</button>` : `<small style="font-weight:800;color:rgba(255,255,255,0.45);white-space:nowrap">${tierXp(t - 1).toLocaleString()} XP</small>`;
-      html += `<div class="tier ${got ? 'got' : ''} ${big ? 'big' : ''}"><div class="num">${t}</div><div class="info">${rewardLabel(r, s)}${big ? '<small>Rail Pass exclusive</small>' : ''}</div>${btn}</div>`;
+    this.updatePassDot();
+    let html = `<div class="multcard rankcard"><small class="lbl">COURIER RANK</small><b>${rk.rank}<em>/ ${RANK_MAX}</em></b>
+      <small class="sub">${rk.max ? 'Top rank. Every run still counts.' : `${rk.into.toLocaleString()} / ${rk.need.toLocaleString()} XP to rank ${rk.rank + 1}`} · score multiplier x${s.level}</small>
+      <div class="prog" style="margin-top:10px"><i style="width:${rk.max ? 100 : (rk.into / rk.need) * 100}%"></i></div></div>
+      <div class="hint note">Everything you do fills the bar: distance, special moves, style, stickers, missions (+120, a full set +300), daily tasks (+150), Weekly goals (+250), trophies and story chapters. Each rank raises your multiplier (up to x${MULT_MAX}) and pays its reward right away; every fifth rank is a big one.</div>`;
+    const from = Math.max(2, rk.rank - 2), to = Math.min(RANK_MAX, Math.max(rk.rank + 8, from + 10));
+    for (let r = from; r <= to; r++) {
+      const w = rankReward(r), got = r <= rk.rank, big = r % 5 === 0;
+      const tail = got ? '<div class="buy got mini">✔</div>' : `<small style="font-weight:800;color:rgba(255,255,255,0.45);white-space:nowrap">${(xpForRank(r) - rankState(s).xp).toLocaleString()} XP</small>`;
+      html += `<div class="tier ${got ? 'got' : ''} ${big ? 'big' : ''}"><div class="num">${r}</div><div class="info">${rankRewardLabel(r, s)}${r <= MULT_MAX ? `<small>Multiplier x${r}</small>` : ''}</div>${tail}</div>`;
+      void w;
     }
-    // bonus crates past tier 30: the next one (claimable or in progress) is always on the track
-    if (pt.tier >= PASS_TIERS && !(bonus.maxed && !bonus.ready)) {
-      const r = bonusReward(bonus.claimed);
-      const btn = bonus.ready ? `<button class="buy mini" id="passBonus">CLAIM${bonus.ready > 1 ? ' ×' + bonus.ready : ''}</button>` : `<small style="font-weight:800;color:rgba(255,255,255,0.45);white-space:nowrap">${(bonus.need - bonus.into).toLocaleString()} XP</small>`;
-      html += `<div class="tier bonus"><div class="num">+${bonus.claimed + 1}</div><div class="info">Bonus crate: ${rewardLabel(r, s)}<small>Every ${bonus.need.toLocaleString()} XP past tier ${PASS_TIERS}</small></div>${btn}</div>`;
+    if (to < RANK_MAX) {
+      const bigs = []; for (let r = Math.ceil((to + 1) / 5) * 5; r <= RANK_MAX; r += 5) bigs.push(`<div class="tier big"><div class="num">${r}</div><div class="info">${rankRewardLabel(r, s)}</div><small style="font-weight:800;color:rgba(255,255,255,0.45)">LATER</small></div>`);
+      html += `<div class="sectitle">FURTHER UP</div>` + bigs.join('');
     }
     $('passBody').innerHTML = html;
-    const claim = (t) => {
-      if (p.claimed.includes(t) || t > passTier(s).tier) return null;
-      p.claimed.push(t);
-      return grantReward(s, seasonRewards()[t], this.game);
-    };
-    $('passBody').querySelectorAll('[data-ptier]').forEach((b) => b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const r = b.getBoundingClientRect(), before = s.coins;
-      const msg = claim(+b.dataset.ptier);
-      if (msg) { this.audio.play('mission'); this.toast(`TIER ${b.dataset.ptier} REWARD`, msg, 'level'); }
-      writeSave(s);
-      this.renderPass();
-      this.coinBurst(r, $('paCoins'), before, s.coins);
-    }));
-    const bb = $('passBonus');
-    if (bb) bb.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const r = bb.getBoundingClientRect(), before = s.coins, msgs = [], snap = this.lootSnap();
-      this.game.quietLoot = msgs.length === 0 && passBonus(s).ready > 1;
-      for (let m; (m = claimBonus(s, this.game));) msgs.push(m);
-      const many = this.game.quietLoot; this.game.quietLoot = false;
-      if (msgs.length) { this.audio.play('mission'); if (many) this.showLoot(`${msgs.length} BONUS CRATES`, snap); else this.toast('BONUS CRATE', msgs[0], 'level'); }
-      writeSave(s);
-      this.renderPass();
-      this.coinBurst(r, $('paCoins'), before, s.coins);
-    });
-    const all = $('passClaimAll');
-    if (all) all.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const msgs = [], r = all.getBoundingClientRect(), before = s.coins, snap = this.lootSnap();
-      this.game.quietLoot = true; // data crates add to the summary instead of a toast each
-      for (let t = 1; t <= passTier(s).tier; t++) { const m = claim(t); if (m) msgs.push(m); }
-      for (let m; (m = claimBonus(s, this.game));) msgs.push(m);
-      this.game.quietLoot = false;
-      setTimeout(() => this.coinBurst(r, $('paCoins'), before, s.coins), 0);
-      this.audio.play('mission');
-      this.showLoot(`${msgs.length} TIER${msgs.length > 1 ? 'S' : ''} CLAIMED`, snap);
-      writeSave(s);
-      this.renderPass();
-    });
   }
 
   openMoves() { this.renderMoves(); this.openPanel('moves'); } // (filled before it shows: no blank frames)
@@ -1989,7 +2000,7 @@ export class UI {
     btn.className = 'btn' + (selected ? ' ghost' : owned ? '' : ' gold');
     btn.disabled = false;
     if (selected) btn.textContent = 'SELECTED ✔';
-    else if (owned && !outfitOwned && curOutfit && curOutfit.set) { btn.className = 'btn ghost'; btn.textContent = curOutfit.season ? `RAIL PASS · ${curOutfit.season.toUpperCase()} SEASON · TIER ${curOutfit.passTier}` : `RAIL PASS REWARD · TIER ${curOutfit.passTier}`; btn.disabled = true; }
+    else if (owned && !outfitOwned && curOutfit && curOutfit.set) { btn.className = 'btn ghost'; btn.textContent = `COURIER RANK ${rankOfSet(curOutfit.set)} REWARD`; btn.disabled = true; }
     else if (!owned && !isChar && it.pass) { btn.className = 'btn ghost'; btn.textContent = `RAIL PASS REWARD · TIER ${it.pass}`; btn.disabled = true; }
     else if (owned && !outfitOwned) { btn.className = 'btn gold'; btn.innerHTML = `UNLOCK OUTFIT · ${OUTFIT_COST.toLocaleString()} <span class="coin sm"></span>`; if (s.coins < OUTFIT_COST) btn.disabled = true; }
     else if (owned) btn.textContent = 'SELECT';
@@ -2108,6 +2119,7 @@ export class UI {
     let html = '';
     if (this.shopTab === 'up') {
       for (const [k, u] of Object.entries(UPGRADES)) {
+        if (!on('powers7') && (k === 'x2' || k === 'turbo' || k === 'slowmo')) continue; // (gone in 4.0)
         const lvl = s.upgrades[k] || 0;
         const cost = UPGRADE_COSTS[lvl];
         const pips = UPGRADE_COSTS.map((_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
@@ -2118,6 +2130,7 @@ export class UI {
       }
     } else {
       for (const [k, it] of Object.entries(ITEMS)) {
+        if (k === 'booster' && !on('booster')) continue;
         html += `<div class="item"><div class="ico"><img src="${this.icons[k]}"></div>
           <div class="info"><b>${it.name}</b><small>${it.desc} You own ${s[k]}.</small></div>
           <button class="buy ${s.coins >= it.cost ? '' : 'no'}" data-item="${k}">${it.cost.toLocaleString()}<span class="coin sm"></span></button></div>`;

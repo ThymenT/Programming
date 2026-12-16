@@ -244,7 +244,16 @@
   #frenzyTag { color: #2a1a00; background: linear-gradient(90deg, #fff0a0, #ffb800); box-shadow: 0 0 14px rgba(255,200,40,0.7); animation: pulse 0.4s ease-in-out infinite alternate; }
   #flowTag { color: #031218; background: linear-gradient(90deg, #3ff6ff, #b56bff, #ff4df0); background-size: 200% 100%; box-shadow: 0 0 16px rgba(63,246,255,0.7); animation: flowbg 1s linear infinite, pulse 0.35s ease-in-out infinite alternate; }
   @keyframes flowbg { from { background-position: 0 0; } to { background-position: 200% 0; } }
-  #combo { margin-top: 6px; padding: 4px 10px 6px; border-radius: 10px; background: linear-gradient(90deg, rgba(255,77,240,0.88), rgba(255,140,40,0.88)); box-shadow: 0 0 14px rgba(255,77,240,0.55); animation: pulse 0.5s ease-in-out infinite alternate; }
+  #combo { margin-top: 6px; padding: 4px 10px 6px; border-radius: 10px; background: linear-gradient(90deg, rgba(40,90,140,0.9), rgba(30,60,110,0.9)); box-shadow: 0 0 10px rgba(63,246,255,0.35); }
+  #combo[data-lv="1"] { background: linear-gradient(90deg, rgba(20,150,170,0.92), rgba(30,90,160,0.92)); box-shadow: 0 0 12px rgba(63,246,255,0.5); }
+  #combo[data-lv="2"] { background: linear-gradient(90deg, rgba(60,170,60,0.92), rgba(20,140,120,0.92)); box-shadow: 0 0 12px rgba(125,255,77,0.5); }
+  #combo[data-lv="3"] { background: linear-gradient(90deg, rgba(230,160,20,0.92), rgba(240,100,40,0.92)); box-shadow: 0 0 14px rgba(255,210,26,0.55); }
+  #combo[data-lv="4"] { background: linear-gradient(90deg, rgba(255,77,240,0.92), rgba(140,60,255,0.92)); box-shadow: 0 0 18px rgba(255,77,240,0.7); animation: pulse 0.5s ease-in-out infinite alternate; }
+  .onbeat { animation: onbeat 0.3s ease-out; }
+  @keyframes onbeat { 0% { transform: scale(1.12); filter: brightness(1.6); } 100% { transform: scale(1); filter: none; } }
+  .soclose { margin: 4px auto 8px; padding: 8px 12px; border-radius: 12px; max-width: 320px; text-align: center; font-weight: 800; font-size: 14px; color: #ffe9a8; background: rgba(255, 190, 40, 0.12); border: 1px solid rgba(255, 210, 26, 0.45); }
+  .soclose b { color: #ffd21a; }
+  .styleUp { font-size: clamp(20px, 6vw, 28px); letter-spacing: 1px; }
   #combo b { display: block; font-size: 15px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(0,0,0,0.4); }
   #combo i { display: block; height: 4px; border-radius: 2px; background: rgba(0,0,0,0.35); margin-top: 3px; overflow: hidden; }
   #combo u { display: block; height: 100%; background: #fff; transform-origin: left; }
@@ -376,6 +385,10 @@
   #slowfx { opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(80,120,255,0) 45%, rgba(60,90,255,0.35) 100%); }
   #flash { opacity: 0; transition: opacity 0.35s; }
   #edgePulse { opacity: 0; }
+  .crashLabel { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 40; pointer-events: none; padding: 6px 14px; border-radius: 10px;
+    background: rgba(20, 8, 16, 0.78); border: 1px solid rgba(255, 80, 96, 0.7); color: #fff; font-weight: 900; letter-spacing: 0.08em; font-size: clamp(13px, 3.8vw, 16px);
+    white-space: nowrap; animation: crashLabel 2.2s ease-out forwards; }
+  @keyframes crashLabel { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.9); } 8% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
   #popups { position: absolute; left: 0; right: 0; top: calc(132px + var(--safe-top)); /* above the vanishing point, not on it */ display: flex; flex-direction: column; align-items: center; }
   .popup { font-size: clamp(18px, 5.4vw, 24px); font-weight: 900; color: var(--gold); text-shadow: 0 3px 0 #000, 0 0 16px rgba(255,210,26,0.8); animation: pop 0.9s ease-out forwards; position: absolute; white-space: nowrap; }
   @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 15% { transform: scale(1.15); opacity: 1; } 30% { transform: scale(1); } 100% { transform: translateY(-50px); opacity: 0; } }
@@ -505,6 +518,48 @@
   .mode.home.poor { opacity: 0.6; }
   @keyframes glitchText { 0%, 86%, 100% { text-shadow: none; transform: none; } 88% { text-shadow: -2px 0 #ff2a6a, 2px 0 #3ff6ff; transform: translateX(2px); } 91% { text-shadow: 2px 0 #ff2a6a, -2px 0 #3ff6ff; transform: translateX(-3px) skewX(-8deg); } 94% { text-shadow: -1px 0 #ff2a6a, 1px 0 #3ff6ff; transform: none; } }
   /* the six screens */
+  /* 4.0 HUD: one context box at a time. The Warden's bar or a route's goals push the district bar away */
+  #hud:has(#bossBar:not(.hidden)) #nextDist, #hud:has(#routeHud:not(.hidden)) #nextDist { display: none; }
+  #hud:has(#bossBar:not(.hidden)) #rivals { opacity: 0; }
+  #word:empty { display: none; }
+  /* 4.0 results: score, rank bar, next goal, buttons; the rest folds away */
+  #resGoal:empty, #resHl:empty, #resRankbar:empty { display: none; }
+  #resGoal { margin: 2px 0 10px; text-align: center; }
+  .nextgoal { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; background: rgba(63,246,255,0.08); border: 1px solid rgba(63,246,255,0.3); font-size: 13px; font-weight: 700; color: var(--t1, #e8ecff); }
+  .nextgoal b { color: var(--cyan); font-family: var(--display); letter-spacing: 0.6px; }
+  #resMore { margin-top: 10px; width: 100%; }
+  #resMore summary { list-style: none; cursor: pointer; text-align: center; font-family: var(--display); font-weight: 800; font-size: 12px; letter-spacing: 1.4px; color: var(--t2); padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+  #resMore summary::-webkit-details-marker { display: none; }
+  #resMore summary::after { content: ' ▾'; } #resMore[open] summary::after { content: ' ▴'; }
+  #resMore[open] summary { margin-bottom: 8px; }
+  /* 4.0 Depot menu: one big RUN, the Today card, then MAP · CREW · SHOP */
+  .tap .runpill { display: inline-flex; align-items: center; gap: 12px; padding: 8px 30px 8px 10px; border-radius: 40px; background: rgba(6,8,22,0.62); border: 1.5px solid rgba(63,246,255,0.55); box-shadow: 0 0 22px rgba(63,246,255,0.25), var(--hl); }
+  .tap .runpill .playdot { margin-bottom: 0; width: 48px; height: 48px; }
+  #menu.tight .tap .runpill { padding: 5px 24px 5px 6px; } #menu.tight .tap .runpill .playdot { width: 40px; height: 40px; margin: 0; }
+  .today { width: 100%; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 6px; margin-bottom: 8px; padding: 6px; border-radius: calc(var(--r) + 4px); background: rgba(10,11,28,0.78); border: 1px solid var(--line); box-shadow: var(--hl), 0 4px 14px rgba(0,0,0,0.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .today button { position: relative; min-width: 0; text-align: left; border-radius: var(--r); padding: 7px 8px; color: var(--t1, #e8ecff); }
+  .today b { display: block; font-family: var(--display); font-weight: 900; font-size: 13px; letter-spacing: 0.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .today small { display: block; font-size: 11px; font-weight: 700; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .today .tdhead { display: flex; align-items: center; gap: 7px; background: rgba(63,246,255,0.08); }
+  .today .tdhead .ic { flex: none; width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 15%, transparent); }
+  .today .tdt { min-width: 0; }
+  .today .tdrun { background: linear-gradient(90deg, rgba(10,11,28,0.9), rgba(10,11,28,0.45)), var(--mart) center / cover no-repeat; border-left: 3px solid var(--mc); }
+  .today .tdrun.daily { --mart: url(assets/art/banner-mode-daily.webp); --mc: #ff7ad9; }
+  .today .tdrun.weekly { --mart: url(assets/art/banner-mode-weekly.webp); --mc: var(--wc, #b56bff); }
+  .today .dot.ok { background: var(--green, #19ff7a); color: #04130a; box-shadow: none; }
+  .modegrid:not(:has(> .mode:not(.hidden))) { display: none; }
+  .mbtn small { font-family: var(--body); font-size: 10px; font-weight: 700; color: var(--t3, rgba(255,255,255,0.5)); letter-spacing: 0; margin-top: -3px; min-height: 0; }
+  .mbtn small:empty { display: none; }
+  .rankbar { border-color: rgba(63,246,255,0.75); background: linear-gradient(90deg, rgba(6,7,20,0.92), rgba(6,7,20,0.6)), rgba(6,7,20,0.62); }
+  .rankbar .pt b { color: var(--cyan); }
+  .rankbar .px i { background: linear-gradient(90deg, var(--cyan), #9ff2ff); box-shadow: 0 0 10px rgba(63,246,255,0.7); }
+  .rankbar .pt small { max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rankbar.max .pt b::after { content: none; }
+  .rankcard b em { font-size: 22px; font-style: normal; opacity: 0.55; margin-left: 6px; }
+  .rankgot { margin: -2px 0 8px; color: var(--gold); font-weight: 800; }
+  .logtabs { margin: 0 auto 8px; width: calc(100% - 24px); }
+  .logtabs button { position: relative; flex: 1; min-width: 0; font-size: 11px; letter-spacing: 0.4px; padding: 7px 2px; }
+  .logtabs .dot { top: -6px; right: -3px; min-width: 16px; height: 16px; font-size: 10px; }
   .menubtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
   .mbtn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 4px 9px; border-radius: var(--r); background: rgba(14,15,36,0.86); border: 1px solid var(--line); box-shadow: var(--hl), 0 4px 14px rgba(0,0,0,0.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-weight: 800; font-style: italic; font-size: 12px; letter-spacing: 1px; color: var(--t2); }
   .mbtn .ic { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 15%, transparent); }
@@ -904,32 +959,32 @@
       <div class="chip"><span class="coin sm"></span><span id="mCoins">0</span></div>
       <div class="chip"><em data-i18n="multi">MULTI</em><span id="mMult">x1</span></div>
       <div class="spacer"></div>
+      <button class="iconbtn" data-ui id="btnLog" aria-label="Logbook"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5c2.6-1 5.2-1 7.5.6 2.3-1.6 4.9-1.6 7.5-.6v13c-2.6-1-5.2-1-7.5.6-2.3-1.6-4.9-1.6-7.5-.6z"/><path d="M12 6.1v13.1"/></svg><span class="dot hidden" id="logDot"></span></button>
       <button class="iconbtn" data-ui id="btnProfile" aria-label="Profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.9-3.8 3.6-5.8 7-5.8s6.1 2 7 5.8"/></svg></button>
       <button class="iconbtn" data-ui id="btnSettings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.74 9.46 L21.37 9.90 L21.37 14.10 L18.74 14.54 L18.56 14.97 L20.11 17.14 L17.14 20.11 L14.97 18.56 L14.54 18.74 L14.10 21.37 L9.90 21.37 L9.46 18.74 L9.03 18.56 L6.86 20.11 L3.89 17.14 L5.44 14.97 L5.26 14.54 L2.63 14.10 L2.63 9.90 L5.26 9.46 L5.44 9.03 L3.89 6.86 L6.86 3.89 L9.03 5.44 L9.46 5.26 L9.90 2.63 L14.10 2.63 L14.54 5.26 L14.97 5.44 L17.14 3.89 L20.11 6.86 L18.56 9.03Z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
     <h1 class="logo"><img src="assets/art/logo.webp" alt="Neon Rails" width="800" height="176"></h1>
     <div class="herorow">
       <div class="chip"><em data-i18n="best">BEST</em><span id="mBest">0</span></div>
-      <button class="passbar" data-ui id="btnPass"><span class="pt"><b id="passTier">TIER 0</b><small id="passName" data-i18n="rail_pass">RAIL PASS</small></span><span class="px"><i id="passFill"></i></span><span class="dot hidden" id="passDot"></span></button>
+      <button class="passbar rankbar" data-ui id="btnPass"><span class="pt"><b id="passTier">RANK 1</b><small id="passName">COURIER RANK</small></span><span class="px"><i id="passFill"></i></span><span class="dot hidden" id="passDot"></span></button>
     </div>
   </div>
   <div class="homenav"><button id="homePrev" data-ui data-ic="left" data-size="22" aria-label="Previous runner"></button><button id="homeNext" data-ui data-ic="right" data-size="22" aria-label="Next runner"></button></div>
   <div class="menu-bottom">
-    <div class="tap"><span class="playdot" data-ic="play" data-size="18"></span>TAP TO RUN<small data-i18n="swipe_to_run_to_switch_runner">Swipe ↑ to run · ← → to switch runner</small></div>
+    <div class="tap"><span class="runpill"><span class="playdot" data-ic="play" data-size="18"></span>RUN</span><small data-i18n="swipe_to_run_to_switch_runner">Swipe ↑ to run · ← → to switch runner</small></div>
     <div class="modegrid">
-      <button class="mode daily" data-ui id="btnDaily"><i data-ic="daily"></i><div><b>DAILY RUN</b><small id="dailyBest" data-i18n="same_course_for_everyone_today">Same course for everyone today</small></div></button>
-      <button class="mode weekly" data-ui id="btnWeekly"><i data-ic="weekly"></i><div><b><span class="wkbadge">WEEKLY</span><span id="weeklyName">WEEKLY</span></b><small id="weeklyInfo" data-i18n="rule_twist_of_the_week">Rule twist of the week</small></div></button>
-      <button class="mode routes" data-ui id="btnRoutes"><i data-ic="routes"></i><div><b>ROUTES</b><small id="routesInfo">Short courses</small></div></button>
       <button class="mode glitch hidden" data-ui id="btnGlitch"><i data-ic="glitch"></i><div><b id="glitchTitle">GLITCH</b><small id="glitchInfo"></small></div></button>
       <button class="mode home hidden" data-ui id="btnCityHome"><i data-ic="home"></i><div><b id="homeTitle">BACK TO THE CITY</b><small id="homeInfo"></small></div></button>
     </div>
+    <div class="today" data-ui>
+      <button class="tdhead" data-ui id="btnMissions"><span class="ic" style="--tint:#3ff6ff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span><span class="tdt"><b>TODAY</b><small id="todayInfo">3 daily tasks</small></span><span class="dot hidden" id="missionDot"></span></button>
+      <button class="tdrun daily" data-ui id="btnDaily"><b>DAILY RUN</b><small id="dailyBest" data-i18n="same_course_for_everyone_today">Same course for everyone today</small></button>
+      <button class="tdrun weekly" data-ui id="btnWeekly"><b id="weeklyName">WEEKLY</b><small id="weeklyInfo" data-i18n="rule_twist_of_the_week">Rule twist of the week</small></button>
+    </div>
     <div class="menubtns">
-      <button class="mbtn" data-ui id="btnMissions"><span class="ic" style="--tint:#3ff6ff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span>MISSIONS<span class="dot hidden" id="missionDot"></span></button>
-      <button class="mbtn" data-ui id="btnChars"><span class="ic" style="--tint:#ff4df0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4.2 3.5-6.5 7-6.5s6.2 2.3 7 6.5"/></svg></span>RUNNERS</button>
+      <button class="mbtn" data-ui id="btnRoutes"><span class="ic" style="--tint:#7dff4d"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17.5" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18.5" cy="15" r="2"/><path d="M7 16l3.8-6.4M13.6 9.4l3.6 4.2"/></svg></span>MAP<small id="routesInfo"></small></button>
+      <button class="mbtn" data-ui id="btnChars"><span class="ic" style="--tint:#ff4df0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4.2 3.5-6.5 7-6.5s6.2 2.3 7 6.5"/></svg></span>CREW</button>
       <button class="mbtn" data-ui id="btnShop"><span class="ic" style="--tint:#ffd21a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 016 0V8"/></svg></span>SHOP</button>
-      <button class="mbtn" data-ui id="btnMoves"><span class="ic" style="--tint:#7dff4d"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17l5-5 4 4 7.5-7.5"/><path d="M15 8.5h5v5"/></svg></span>MOVES<span class="dot hidden" id="movesDot"></span></button>
-      <button class="mbtn" data-ui id="btnAlbum"><span class="ic" style="--tint:#ff9d4a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6"/></svg></span>STICKERS<span class="dot hidden" id="albumDot"></span></button>
-      <button class="mbtn" data-ui id="btnTrophies"><span class="ic" style="--tint:#b56bff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 002.5 4M16 6h2.5a2.5 2.5 0 01-2.5 4"/><path d="M12 13v4M8.5 20h7"/></svg></span>TROPHIES<span class="dot hidden" id="trophyDot"></span></button>
     </div>
   </div>
 </div>
@@ -994,18 +1049,23 @@
       <div class="stat"><em><span data-ic="coin" data-size="12"></span><span data-i18n="coins">COINS</span></em><b><span class="coin sm"></span><span id="resCoins">0</span></b></div>
       <div class="stat"><em><span data-ic="distance" data-size="12"></span><span data-i18n="distance">DISTANCE</span></em><b><span id="resDist">0m</span></b></div>
       <div class="stat"><em><span data-ic="best" data-size="12"></span><span data-i18n="best">BEST</span></em><b id="resBestVal">0</b></div>
-      <div class="stat"><em><span data-ic="rank" data-size="12"></span><span data-i18n="rank">RANK</span></em><b id="resRank">#1</b></div>
+      <div class="stat"><em><span data-ic="rank" data-size="12"></span><span>PLACE</span></em><b id="resRank">#1</b></div>
     </div>
-    <div id="resMoves"></div>
+    <div id="resHl"></div>
+    <div id="resRankbar"></div>
+    <div id="resGoal"></div>
     <div id="resDaily"></div>
-    <div id="resWord"></div>
-    <div id="resMissions" class="stack"></div>
     <button class="btn" id="btnAgain"><span data-ic="replay"></span><span data-i18n="run_again">RUN AGAIN</span></button>
     <div class="tgrow">
       <button class="btn ghost" id="btnResShop"><span data-ic="shop" data-size="18"></span><span data-i18n="shop">SHOP</span></button>
       <button class="btn ghost" id="btnResShare"><span data-ic="share" data-size="18"></span><span data-i18n="share">SHARE</span></button>
       <button class="btn ghost" id="btnHome"><span data-ic="home" data-size="18"></span><span data-i18n="home">HOME</span></button>
     </div>
+    <details id="resMore"><summary>RUN DETAILS</summary>
+      <div id="resMoves"></div>
+      <div id="resWord"></div>
+      <div id="resMissions" class="stack"></div>
+    </details>
   </div>
 </div>
 
