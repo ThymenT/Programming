@@ -59,6 +59,8 @@ Stand: build **3.63.0** op branch `claude/subway-surfers-android-apk-zosngg` (Gi
 - **Getest:** alleen in headless desktop-Chromium (geen gaten bij 1× en 6× CPU-throttle). **Niet bevestigd op een echte telefoon.**
 - **Open:** de gebruiker moet na een paar runs de regel *Instellingen → Sound → "Music check"* doorgeven. Vanaf 3.63 staat die regel er altijd, met het versienummer erachter. Hij toont het aantal uitvallen, de langste, het nummer en de seconde van de laatste, en de bufferstand.
   - Op een screenshot van 16 dec ontbrak de regel. Waarschijnlijk stond er toen nog een versie van vóór 3.60 op de telefoon.
+  - Tweede screenshot (16 dec): *"Music check: no dropouts this session"*, zonder versienummer. Die tekst hoort bij 3.60–3.62, dus niet bij 3.63. Dat is één sessie zonder uitval op een echte telefoon: een goed teken, maar nog geen bewijs voor "nooit".
+  - **Nog nodig:** meerdere sessies op 3.63 (regel eindigt op `version 3.63.0`), verspreid over een paar dagen. Staat er een cut-out, los dan precies dat nummer op die seconde op.
 
 ## Recente versies (details in README)
 
