@@ -16,7 +16,11 @@ class BackchannelUnsupportedException : IOException("De camera biedt lokaal geen
  * DESCRIBE with `Require: www.onvif.org/ver20/backchannel`, SETUP the sendonly audio track,
  * PLAY, then push G.711 RTP packets on the interleaved channel.
  */
-class RtspBackchannelClient(private val config: CameraConfig) {
+/**
+ * @param useStreamAudio experimental: when the camera offers no backchannel, send audio back on the
+ *   regular (camera -> phone) audio track. Some firmware plays what it receives there.
+ */
+class RtspBackchannelClient(private val config: CameraConfig, private val useStreamAudio: Boolean = false) {
 
     data class Response(val code: Int, val headers: Map<String, String>, val body: String)
 
@@ -137,6 +141,7 @@ class RtspBackchannelClient(private val config: CameraConfig) {
             // Not marked the ONVIF way: compare with the normal answer to spot an extra (talk) track.
             val normal = request("DESCRIBE", url, mapOf("Accept" to "application/sdp"))
             val track = Sdp.findBackchannel(r.body, normal.body.takeIf { normal.code == 200 })
+                ?: (if (useStreamAudio) Sdp.audioSections(r.body).firstNotNullOfOrNull { it.track } else null)
                 ?: throw BackchannelUnsupportedException()
             return track to base
         }

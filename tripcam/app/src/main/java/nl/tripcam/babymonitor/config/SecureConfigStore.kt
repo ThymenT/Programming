@@ -118,6 +118,7 @@ class SecureConfigStore(context: Context) {
             voxNotifyLocked = p.getBoolean("voxNotifyLocked", d.voxNotifyLocked),
             voxAutoUnmute = p.getBoolean("voxAutoUnmute", d.voxAutoUnmute),
             talkEchoDamping = p.getBoolean("talkEchoDamping", d.talkEchoDamping),
+            talkViaStreamAudio = p.getBoolean("talkViaStreamAudio", d.talkViaStreamAudio),
         )
     }
 
@@ -144,6 +145,7 @@ class SecureConfigStore(context: Context) {
             .putBoolean("voxNotifyLocked", s.voxNotifyLocked)
             .putBoolean("voxAutoUnmute", s.voxAutoUnmute)
             .putBoolean("talkEchoDamping", s.talkEchoDamping)
+            .putBoolean("talkViaStreamAudio", s.talkViaStreamAudio)
             .apply()
     }
 

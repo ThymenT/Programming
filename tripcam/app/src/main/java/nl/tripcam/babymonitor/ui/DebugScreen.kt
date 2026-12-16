@@ -97,6 +97,9 @@ fun DebugScreen(vm: MonitorViewModel) {
                 }, enabled = !busy && !st.demo, modifier = Modifier.fillMaxWidth()) {
                     Text(if (busy) "Bezig… (± 10 s)" else "Terugspreek-diagnose")
                 }
+                SwitchRow("Experimenteel: praten via de gewone audiotrack",
+                    "Zet aan, houd Spreek ingedrukt en luister bij de camera. Hoor je niets, zet het dan weer uit.",
+                    s.talkViaStreamAudio) { v -> vm.store.updateSettings { it.copy(talkViaStreamAudio = v) } }
                 report?.let { r ->
                     androidx.compose.foundation.text.selection.SelectionContainer {
                         Text(r, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),

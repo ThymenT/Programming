@@ -67,4 +67,6 @@ data class AppSettings(
     val voxAutoUnmute: Boolean = false,
     // Talk / sounds
     val talkEchoDamping: Boolean = true,
+    /** Experimental: talk over the normal stream audio track when there is no backchannel. */
+    val talkViaStreamAudio: Boolean = false,
 )

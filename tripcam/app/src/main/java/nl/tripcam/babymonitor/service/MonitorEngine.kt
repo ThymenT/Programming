@@ -596,7 +596,7 @@ class MonitorEngine(private val context: Context, val store: SecureConfigStore) 
     fun startTalk() {
         val cfg = store.config.value ?: run { _messages.tryEmit("Terugspreken werkt niet in de demo-modus"); return }
         if (_state.value.demo) { _messages.tryEmit("Terugspreken werkt niet in de demo-modus"); return }
-        talk.start(cfg)
+        talk.start(cfg, settings.talkViaStreamAudio)
     }
 
     fun stopTalk() = talk.stop()

@@ -132,7 +132,8 @@ private fun SoothingTab(vm: MonitorViewModel) {
     }
     Spacer(Modifier.height(12.dp))
     Text("Afspelen op", style = MaterialTheme.typography.titleMedium)
-    val camOk = mon.backchannel != false && !mon.demo && cfg != null
+    val set by vm.settings.collectAsState()
+    val camOk = (mon.backchannel != false || set.talkViaStreamAudio) && !mon.demo && cfg != null
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         SegmentedButton(st.output == SoundOutput.PHONE, { snd.setOutput(SoundOutput.PHONE) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Deze telefoon") }
         SegmentedButton(st.output == SoundOutput.CAMERA, { snd.setOutput(SoundOutput.CAMERA) }, SegmentedButtonDefaults.itemShape(1, 2), enabled = camOk) { Text("Camera-speaker") }
@@ -146,7 +147,7 @@ private fun SoothingTab(vm: MonitorViewModel) {
     }
     Spacer(Modifier.height(20.dp))
     Button(
-        onClick = { if (st.playing) snd.stop() else snd.play(cfg) },
+        onClick = { if (st.playing) snd.stop() else snd.play(cfg, set.talkViaStreamAudio) },
         modifier = Modifier.fillMaxWidth().height(52.dp),
     ) {
         Icon(if (st.playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, null)

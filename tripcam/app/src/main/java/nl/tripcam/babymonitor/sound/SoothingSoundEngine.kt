@@ -42,10 +42,12 @@ class SoothingSoundEngine(private val scope: CoroutineScope) {
     fun setTimer(min: Int) { _state.value = _state.value.copy(timerMin = min, remainingSec = min * 60) }
 
     private var config: CameraConfig? = null
-    private fun restart() { config?.let { stop(); play(it) } }
+    private var viaStreamAudio = false
+    private fun restart() { config?.let { stop(); play(it, viaStreamAudio) } }
 
-    fun play(camera: CameraConfig?) {
+    fun play(camera: CameraConfig?, viaStreamAudio: Boolean = false) {
         config = camera
+        this.viaStreamAudio = viaStreamAudio
         job?.cancel()
         val st = _state.value
         _state.value = st.copy(playing = true, error = null, remainingSec = st.timerMin * 60)
@@ -108,7 +110,7 @@ class SoothingSoundEngine(private val scope: CoroutineScope) {
 
     private fun playToCamera(camera: CameraConfig, type: SoothingSound, endAt: Long) {
         val gen = Generator.create(type, 8000)
-        val session = RtspBackchannelClient(camera).open()
+        val session = RtspBackchannelClient(camera, viaStreamAudio).open()
         val buf = ShortArray(160) // 20 ms
         try {
             var next = System.nanoTime()

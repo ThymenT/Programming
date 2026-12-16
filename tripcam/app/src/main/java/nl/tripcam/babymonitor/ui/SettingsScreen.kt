@@ -115,6 +115,9 @@ fun SettingsScreen(vm: MonitorViewModel) {
             Section("Geluidsdetectie (VOX)") { VoxSettings(s, update) }
             Section("Terugspreken") {
                 SwitchRow("Echo-demping", "Camerageluid dempen zolang je praat", s.talkEchoDamping) { v -> update { it.copy(talkEchoDamping = v) } }
+                SwitchRow("Experimenteel: praten via de gewone audiotrack",
+                    "Voor camera's zonder ONVIF-terugspreekkanaal (zoals de Arenti P2Q). Werkt alleen als de firmware dit toevallig ondersteunt.",
+                    s.talkViaStreamAudio) { v -> update { it.copy(talkViaStreamAudio = v) } }
             }
             Section("Tweede telefoon koppelen") {
                 OutlinedButton(onClick = { vm.screen = Screen.QR_SHARE }, enabled = cfg != null, modifier = Modifier.fillMaxWidth()) {

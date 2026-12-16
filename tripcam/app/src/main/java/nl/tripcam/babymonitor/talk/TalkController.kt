@@ -26,7 +26,7 @@ class TalkController(private val scope: CoroutineScope) {
     @Volatile private var wantTalk = false
 
     @SuppressLint("MissingPermission") // checked by the UI before calling start()
-    fun start(config: CameraConfig) {
+    fun start(config: CameraConfig, viaStreamAudio: Boolean = false) {
         if (job?.isActive == true) { wantTalk = true; return }
         wantTalk = true
         _state.value = TalkState.CONNECTING
@@ -34,7 +34,7 @@ class TalkController(private val scope: CoroutineScope) {
             var session: RtspBackchannelClient.Session? = null
             var rec: AudioRecord? = null
             try {
-                session = RtspBackchannelClient(config).open()
+                session = RtspBackchannelClient(config, viaStreamAudio).open()
                 if (!wantTalk) return@launch
                 val rate = 8000
                 val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)

@@ -27,6 +27,7 @@ import kotlin.concurrent.thread
 private class FakeRtspCamera(
     private val withBackchannel: Boolean,
     private val validPaths: Set<String>? = null,
+    private val arentiStyle: Boolean = false,
 ) : AutoCloseable {
     val server = ServerSocket(0)
     val port get() = server.localPort
@@ -83,11 +84,11 @@ private class FakeRtspCamera(
                             val require = headers["require"]
                             val back = if (withBackchannel && require == "www.onvif.org/ver20/backchannel")
                                 "m=audio 0 RTP/AVP 8\r\na=rtpmap:8 PCMA/8000\r\na=control:trackID=5\r\na=sendonly\r\n" else ""
-                            val sdp = "v=0\r\ns=cam\r\nt=0 0\r\nm=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=control:trackID=1\r\na=recvonly\r\n$back"
+                            val sdp = if (arentiStyle) ARENTI_SDP.replace("HOST", uri) else "v=0\r\ns=cam\r\nt=0 0\r\nm=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=control:trackID=1\r\na=recvonly\r\n$back"
                             out.write("RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nContent-Base: $uri/\r\nContent-Type: application/sdp\r\nContent-Length: ${sdp.length}\r\n\r\n$sdp".toByteArray())
                         }
                         "SETUP" -> {
-                            check(uri.endsWith("/trackID=5")) { "SETUP on wrong track $uri" }
+                            check(uri.endsWith(if (arentiStyle) "/track2" else "/trackID=5")) { "SETUP on wrong track $uri" }
                             out.write("RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nSession: 12345678;timeout=60\r\nTransport: RTP/AVP/TCP;unicast;interleaved=4-5\r\n\r\n".toByteArray())
                         }
                         "PLAY" -> {
@@ -123,6 +124,13 @@ private class FakeRtspCamera(
     }
 
     override fun close() = server.close()
+
+    companion object {
+        /** The real answer of an Arenti P2Q (server "pps_rtsp"), with and without Require. */
+        val ARENTI_SDP = "v=0\r\no=- 0 0 IN IP4 0.0.0.0\r\ns=pps_rtsp\r\nt=0 0\r\na=control:HOST\r\na=range:npt=0-\r\n" +
+            "m=video 0 RTP/AVP 96\r\nc=IN IP4 0.0.0.0\r\na=rtpmap:96 H264/90000\r\na=control:HOST/track1\r\n" +
+            "m=audio 0 RTP/AVP 0\r\nc=IN IP4 0.0.0.0\r\na=rtpmap:0 PCMU/8000/1\r\na=control:HOST/track2\r\n"
+    }
 }
 
 class FakeRtspCameraTest {
@@ -184,6 +192,25 @@ class FakeRtspCameraTest {
             assertTrue(d, d.contains("DESCRIBE met Require-backchannel: 200"))
             assertTrue(d, d.contains("trackID=5 sendonly [PCMA/8000]"))
             assertTrue(!d.contains("geheim"))
+        }
+    }
+
+    @Test fun arentiHasNoBackchannelButExperimentalModeUsesStreamTrack() {
+        FakeRtspCamera(withBackchannel = false, arentiStyle = true).use { cam ->
+            try {
+                RtspBackchannelClient(cfg(cam.port)).open(); fail("standard mode must report unsupported")
+            } catch (_: BackchannelUnsupportedException) {
+            }
+        }
+        FakeRtspCamera(withBackchannel = false, arentiStyle = true).use { cam ->
+            val session = RtspBackchannelClient(cfg(cam.port), useStreamAudio = true).open()
+            assertTrue(session.track.control.endsWith("/track2"))
+            assertEquals(false, session.track.aLaw) // PCMU
+            session.sendPcm(ShortArray(160), 160)
+            Thread.sleep(300)
+            session.close()
+            assertEquals(1, cam.rtpPayloads.size)
+            assertEquals(0, cam.rtpHeaders[0][1].toInt() and 0x7F)
         }
     }
 
