@@ -21,7 +21,22 @@ export const ITEMS = {
 export const WORDS = ['RAILS', 'SPARK', 'DASH', 'NEON', 'TURBO', 'METRO', 'BLAZE', 'DRIFT', 'ROCKET', 'SKATE', 'JUMP', 'COMET', 'PIXEL', 'FLASH', 'ORBIT', 'GLOW', 'STREET', 'RUSH', 'TRACK', 'VOLT'];
 export const WORD_REWARD = 600;
 
+// Save format version. Each step in MIGRATIONS turns a save of version n into version n + 1;
+// loadSave runs them in order, so a save from any older build arrives in the current shape.
+export const SAVE_VER = 1;
+const MIGRATIONS = [
+  // 0 → 1: saves from before 3.64 carry no version; nothing changes in their shape
+  (d) => d,
+];
+export function migrate(d) {
+  let v = Math.max(0, Math.floor(+d.ver || 0));
+  while (v < SAVE_VER) { d = MIGRATIONS[v](d) || d; v++; }
+  d.ver = SAVE_VER;
+  return d;
+}
+
 const DEFAULT = () => ({
+  ver: 0,
   best: 0,
   coins: 0,
   hover: 2,
@@ -94,9 +109,10 @@ export function loadSave() {
       // migrate the first release's colour skins
       if (Array.isArray(old.skins) && old.skins.includes('nova') && !data.chars.includes('nova')) data.chars.push('nova');
       if (data.settings.quality === 'high' && !old.settings?.qualityManual) data.settings.quality = 'auto';
+      data.ver = old.ver || 0;
     }
   } catch (e) { /* storage unavailable */ }
-  return data;
+  return migrate(data);
 }
 
 // After a reset or an imported save we reload the page; nothing may write the old
@@ -159,7 +175,8 @@ export function importSave(code) {
   for (const id of Object.keys(data.moves.claimed)) data.moves.claimed[id] = Math.max(0, Math.min(3, Math.floor(+data.moves.claimed[id]) || 0));
   if (!data.word || !WORDS.includes(data.word.word)) data.word = { date: '', word: '', got: 0, done: false };
   data.top = (Array.isArray(data.top) ? data.top : []).filter((r) => r && typeof r.score === 'number').slice(0, 10);
-  return data;
+  data.ver = Math.max(0, Math.min(SAVE_VER, Math.floor(+obj.ver || 0)));
+  return migrate(data);
 }
 
 export function upgradeDuration(save, key, perk) {

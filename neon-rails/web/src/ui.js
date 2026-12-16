@@ -4,6 +4,7 @@ import { ic } from './icons.js';
 import { routeSpec, routeRec, routeOpen, objText, totalBars, MAX_BARS, PER_CHAPTER, nextRoute, bars, encodeCourse, decodeCourse, prettyCode, COURSE_OBJS, COURSE_LENS, COURSE_PACES, COURSE_FEATS } from './routes.js';
 import { DISTRICTS } from './city.js';
 import { STORIES, storyId } from './story.js';
+import * as playlog from './playlog.js';
 import { UPGRADES, UPGRADE_COSTS, ITEMS, writeSave, upgradeDuration, todaysWord, WORD_REWARD, exportSave, importSave, freezeSaves } from './save.js';
 import { CHARACTERS, BOARDS, OUTFITS, OUTFIT_COST, DECK_COLORS, DECK_PATTERNS, DECK_PATTERN_NAMES, DECK_STICKERS, DECK_TRAILS, DECK_TRAIL_NAMES, MAX_STICKERS } from './characters.js';
 import { loadGhost, encodeGhost, decodeGhost, saveFriendGhost } from './ghost.js';
@@ -1715,6 +1716,10 @@ export class UI {
       `<div class="toggle">Top speed${seg('aspeed', String(s.assistSpeed || 1), [['1', '100%'], ['0.9', '90%'], ['0.8', '80%']])}</div>` +
       row('assistStumble', 'One extra stumble before the drone catches you') + row('assistRevive', 'Longer revive window (10 s)') +
       '<div class="hint note">Assist makes runs more forgiving. The start of a run is as fast as always; only the top speed later on is capped.</div>' +
+      `<div class="sectitle">PLAY LOG</div>
+      <div class="hint note">The game keeps a small log on this phone of how your runs end and where it stutters (${playlog.summary()}). Nothing is sent anywhere. Copy it to share it when you report a problem.</div>
+      <div class="tgrow"><button class="btn ghost" id="logCopy">COPY PLAY LOG</button></div>
+      <div class="hint" id="logMsg"></div>` +
       `<div class="sectitle">SAVE TRANSFER</div>
       <div class="hint note">Copy your save code before reinstalling or switching phones, then paste it here to get everything back.</div>
       <div class="tgrow"><button class="btn ghost" id="saveExport">COPY SAVE CODE</button><button class="btn ghost" id="saveImport">LOAD A CODE</button></div>
@@ -1854,6 +1859,17 @@ export class UI {
       location.reload();
     });
     const box = $('saveBox'), code = $('saveCode'), msg = $('saveMsg'), apply = $('saveApply');
+    $('logCopy').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const D = this.game.audio && this.game.audio.dropouts;
+      const mus = D ? ` · music cut-outs ${D.n}${D.n ? ` (longest ${D.longest} ms${D.last ? `, last ${D.last.song} ${D.last.at}s` : ''})` : ''}` : '';
+      const text = playlog.asText(window.NR_BUILD || '?', `GPU ${this.game.gpu} · ${this.game.quality} · ${Math.round(this.game.fps || 0)} fps${mus}`);
+      let copied = false;
+      try { if (window.NeonNative && window.NeonNative.copyText) copied = !!window.NeonNative.copyText(text); } catch (err) { /* ignore */ }
+      if (!copied && navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => { $('logMsg').textContent = 'Copied. Paste it in the chat.'; }).catch(() => {}); }
+      $('logMsg').textContent = copied ? 'Copied. Paste it in the chat.' : 'Copying...';
+      this.audio.play('click');
+    });
     $('saveExport').addEventListener('click', (e) => {
       e.stopPropagation();
       writeSave(this.save);

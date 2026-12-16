@@ -21,6 +21,7 @@ export const TUN_IN = 45, TUN_OUT = 55; // tunnel extends this far before/after 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const lerp = (a, b, t) => a + (b - a) * t;
+const damp1 = (a, b, dt) => a + (b - a) * (1 - Math.exp(-dt * 0.9));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const DISTRICTS = [
@@ -84,6 +85,35 @@ export function jetAltitude(d, high, low) {
 // a district's own colour in the daytime haze, so the distance isn't one flat grey-blue everywhere
 const HAZE = { downtown: 0x7fb8f0, oldtown: 0xf0c890, harbor: 0x8fc8cc, neon: 0xc8a0f0, rooftop: 0xa8c0f0, beach: 0xf8a880 };
 
+// Each district has its own time of day (4.0 "evening neon" look): [t at the start, t at the end of
+// the district] on the PALETTE cycle below. Over a district the light drifts from the first to the
+// second; in the tunnel between two districts it eases across. 0.28 golden hour, 0.38 sunset,
+// 0.48 night, 0.9 dawn.
+export const MOOD = {
+  downtown: [0.43, 0.5],    // blue hour into night: cyan neon on deep blue
+  oldtown: [0.25, 0.32],    // golden hour: warm brick, long light
+  harbor: [0.35, 0.44],     // sunset into dusk under sodium lamps
+  neon: [0.5, 0.66],        // night, the signs at full blaze
+  rooftop: [0.29, 0.37],    // a full sunset over the roofs
+  frost: [0.8, 0.87],       // the blue hour before dawn over the snow
+  beach: [0.3, 0.375],      // pink and violet sunset over the sea
+  foundry: [0.42, 0.52],    // smoky red dusk into night
+};
+
+// Each district's own colour on top of its time of day: sky top, horizon and fog, and how strongly
+// (k). This is what keeps five evening districts from all being the same pink sunset.
+const TINT = {
+  // paint: the hue the painted sky is recoloured to, and how much (pk)
+  downtown: { top: 0x081438, hor: 0x3550c0, fog: 0x26346e, k: 0.55, paint: 0x4a6ad8, pk: 0.5 },
+  oldtown: { top: 0x6678c8, hor: 0xffb348, fog: 0xe0a060, k: 0.5, paint: 0xffb050, pk: 0.6 },
+  harbor: { top: 0x24345e, hor: 0xff8a34, fog: 0x7a5a52, k: 0.45, paint: 0xff9a50, pk: 0.5 },
+  neon: { top: 0x0a0822, hor: 0x5a1a70, fog: 0x2a1442, k: 0.4, paint: 0x9a50e0, pk: 0.35 },
+  rooftop: { top: 0x5a4aa0, hor: 0xff8a3a, fog: 0xd0805c, k: 0.5, paint: 0xff8a40, pk: 0.55 },
+  frost: { top: 0x24447e, hor: 0x9ab8e8, fog: 0x8aa2cc, k: 0.55, paint: 0x9cc0f0, pk: 0.75 },
+  beach: { top: 0x7a5ac8, hor: 0xff8aa0, fog: 0xe0909e, k: 0.5, paint: 0xff98b8, pk: 0.2 },
+  foundry: { top: 0x2a0e0c, hor: 0xb83c16, fog: 0x5e2214, k: 0.65, paint: 0xd0421c, pk: 0.8 },
+};
+
 // Day–night key frames (t in 0..1 over the cycle)
 const PALETTE = [
   { t: 0.0, top: 0x1a62f0, hor: 0x9ccff5, fog: 0xa8cdea, cloud: 0xffffff, sun: 0xfff1d8, sunI: 3.0, hemi: 1.15, env: 1.0, night: 0, elev: 0.75 },
@@ -104,7 +134,7 @@ const SKY_VS = 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projec
 const SKY_FS = `
 uniform vec3 top; uniform vec3 hor; uniform vec3 sunColor; uniform vec3 sunDir; uniform vec3 cloudColor;
 uniform float night; uniform float time; uniform float clouds;
-uniform sampler2D pDay, pSun, pNight; uniform float wDay, wSun, wNight, paint;
+uniform sampler2D pDay, pSun, pNight; uniform float wDay, wSun, wNight, paint; uniform vec3 paintTint; uniform float paintTintK;
 varying vec3 vDir;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -130,6 +160,9 @@ void main(){
   if (pk > 0.0) {
     vec2 puv = vec2(0.5 + atan(d.x, -d.z) / 1.25, clamp(d.y * 1.5 + 0.015, 0.0, 0.995));
     vec3 pc = texture2D(pDay, puv).rgb * wDay + texture2D(pSun, puv).rgb * wSun + texture2D(pNight, puv).rgb * wNight;
+    // recolour the painting in the district's own hue, keeping its light and clouds
+    float pl = dot(pc, vec3(0.3, 0.59, 0.11));
+    pc = mix(pc, pl * paintTint, paintTintK);
     col = mix(col, pc, pk);
   }
   if (night > 0.01 && d.y > 0.02) {
@@ -653,7 +686,7 @@ export class City {
       top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunColor: { value: new THREE.Color() },
       sunDir: { value: new THREE.Vector3(-0.3, 0.6, -1) }, cloudColor: { value: new THREE.Color(1, 1, 1) },
       night: { value: 0 }, time: { value: 0 }, clouds: { value: 1 },
-      pDay: { value: null }, pSun: { value: null }, pNight: { value: null }, wDay: { value: 1 }, wSun: { value: 0 }, wNight: { value: 0 }, paint: { value: 0 },
+      pDay: { value: null }, pSun: { value: null }, pNight: { value: null }, wDay: { value: 1 }, wSun: { value: 0 }, wNight: { value: 0 }, paint: { value: 0 }, paintTint: { value: new THREE.Color(1, 1, 1) }, paintTintK: { value: 0 },
     };
     // painted skies (assets/art/sky-*.webp); faded in once all three have loaded
     const tl = new THREE.TextureLoader();
@@ -2162,7 +2195,20 @@ export class City {
   }
 
   applyDayCycle(dist, dt = 1 / 60) {
-    const t = this.forceNight ? 0.62 : (((dist + this.cycleOffset) / 3200) % 1 + 1) % 1;
+    let t;
+    const mood = MOOD[this.district.id];
+    if (this.forceNight) t = 0.62;
+    else if (!mood) t = (((dist + this.cycleOffset) / 3200) % 1 + 1) % 1;
+    else {
+      const f = clamp((((dist % SEG) + SEG) % SEG) / SEG, 0, 1);
+      const target = lerp(mood[0], mood[1], f);
+      // ease toward it along the shorter way round the cycle; a jump in distance (a new run) snaps
+      this._todSnap = this._tod == null || Math.abs(dist - (this._todDist ?? dist)) > 60;
+      if (this._todSnap) this._tod = target;
+      else { let d = target - this._tod; d -= Math.round(d); this._tod += d * (1 - Math.exp(-dt * 0.9)); }
+      t = ((this._tod % 1) + 1) % 1;
+    }
+    this._todDist = dist;
     let k = 0;
     while (k < PALETTE.length - 2 && PALETTE[k + 1].t < t) k++;
     const A = PALETTE[k], B = PALETTE[k + 1];
@@ -2176,10 +2222,20 @@ export class City {
     lerpHex(A.fog, B.fog, s, this.scene.fog.color);
     const night = lerp(A.night, B.night, s);
     const elev = lerp(A.elev, B.elev, s);
-    // the Foundry's smog: a rust-orange haze low in the sky
-    if (this.district.embers) { U.hor.value.lerp(cA.setHex(night > 0.5 ? 0x5a2a18 : 0xe09060), 0.55); U.top.value.lerp(cA.setHex(night > 0.5 ? 0x1a1018 : 0x8a7a80), 0.35); }
-    // Sunset Boardwalk lives up to its name: a peach-to-coral sky all day, not a pale overcast
-    if (this.district.id === 'beach') { U.hor.value.lerp(cA.setHex(night > 0.5 ? 0x5a2a48 : 0xfdba74), 0.55); U.top.value.lerp(cA.setHex(night > 0.5 ? 0x1c1236 : 0xf48a8a), 0.4); }
+    // the district's own colour (TINT); without a mood (the old cycle) the Foundry and Boardwalk keep their tweaks
+    const tint = mood && !this.forceNight ? TINT[this.district.id] : null;
+    if (tint) {
+      U.hor.value.lerp(cA.setHex(tint.hor), tint.k); U.top.value.lerp(cA.setHex(tint.top), tint.k);
+      // the painted sky's hue: scaled so its brightness matches the painting's own (luminance 1)
+      cA.setHex(tint.paint); const lum = 0.3 * cA.r + 0.59 * cA.g + 0.11 * cA.b;
+      cA.multiplyScalar(1 / Math.max(0.05, lum));
+      if (this._todSnap) U.paintTint.value.copy(cA); else U.paintTint.value.lerp(cA, 1 - Math.exp(-dt * 0.9));
+      U.paintTintK.value = this._todSnap ? tint.pk : damp1(U.paintTintK.value, tint.pk, dt);
+    } else {
+      U.paintTintK.value = 0;
+      if (this.district.embers) { U.hor.value.lerp(cA.setHex(night > 0.5 ? 0x5a2a18 : 0xe09060), 0.55); U.top.value.lerp(cA.setHex(night > 0.5 ? 0x1a1018 : 0x8a7a80), 0.35); }
+      if (this.district.id === 'beach') { U.hor.value.lerp(cA.setHex(night > 0.5 ? 0x5a2a48 : 0xfdba74), 0.55); U.top.value.lerp(cA.setHex(night > 0.5 ? 0x1c1236 : 0xf48a8a), 0.4); }
+    }
     U.night.value = night;
     U.time.value = this.time;
     U.sunDir.value.set(-0.45, elev, -1).normalize();
@@ -2194,9 +2250,13 @@ export class City {
     this.scene.environmentIntensity = lerp(A.env, B.env, s) * tf * (this.skyGain ?? 1);
     if (!this.scene.environment) this.hemi.intensity *= 1.25;
     const hz = HAZE[this.district.id];
-    if (hz !== undefined) this.scene.fog.color.lerp(cA.setHex(hz), (this.district.id === 'beach' ? 0.55 : 0.32) * (1 - night) * (1 - (this.wet || 0) * 0.6));
-    if (this.district.snow) this.scene.fog.color.lerp(cA.setHex(night > 0.5 ? 0x3a4466 : 0xdfe8f2), 0.45);
-    if (this.district.embers) { this.scene.fog.color.lerp(cA.setHex(night > 0.5 ? 0x4a2418 : 0xc8885a), 0.55); this.hemi.groundColor.lerp(cA.setHex(0xa04a20), 0.5); }
+    if (tint) this.scene.fog.color.lerp(cA.setHex(tint.fog), tint.k * (1 - (this.wet || 0) * 0.4));
+    else {
+      if (hz !== undefined) this.scene.fog.color.lerp(cA.setHex(hz), (this.district.id === 'beach' ? 0.55 : 0.32) * (1 - night) * (1 - (this.wet || 0) * 0.6));
+      if (this.district.snow) this.scene.fog.color.lerp(cA.setHex(night > 0.5 ? 0x3a4466 : 0xdfe8f2), 0.45);
+      if (this.district.embers) this.scene.fog.color.lerp(cA.setHex(night > 0.5 ? 0x4a2418 : 0xc8885a), 0.55);
+    }
+    if (this.district.embers) this.hemi.groundColor.lerp(cA.setHex(0xa04a20), 0.5);
     // rain: thicker clouds, dimmer sun, closer fog; lightning flash on top
     const w = this.wet || 0;
     U.clouds.value = (this.district.snow ? 2.2 : 1) + w * 2.5; // Frost Line keeps its winter overcast

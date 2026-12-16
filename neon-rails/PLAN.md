@@ -87,15 +87,19 @@ Elk systeem afzonderlijk is prima gebouwd. Samen vertellen ze niets. Je verdient
 
 Zie de screenshots in `docs/plan/`:
 
-| Menu | Run | Op een treindak | Renners |
+| Menu | Run (Downtown) | Run (Boardwalk) | Renners |
 |---|---|---|---|
-| ![](docs/plan/nu-menu.webp) | ![](docs/plan/nu-run.webp) | ![](docs/plan/nu-run-dak.webp) | ![](docs/plan/nu-renners.webp) |
+| ![](docs/plan/nu-menu.webp) | ![](docs/plan/nu-run.webp) | ![](docs/plan/nu-run-boardwalk.webp) | ![](docs/plan/nu-renners.webp) |
 
 - **Drie stijlen door elkaar.** De stad is half foto-textuur en half geschilderd, de renners zijn gladde, plastic toon-poppetjes, en de interface is strak neon.
 - **Grijs en vlak licht.** Overdag ligt er een lichtblauwe mist (`fog 0xa8cdea`) over alles. Een spel dat *Neon* Rails heet, ziet er meestal uit als een bewolkte dinsdagmiddag.
-- **De renner valt weg.** In het menu staat de playknop midden op zijn lijf. In de run is hij klein, en op een treindak staat hij zelfs buiten beeld.
+- **De renner valt weg in het menu.** De playknop staat midden op zijn lijf en de tegels bedekken zijn benen. *(Correctie 16 dec: een eerdere versie van dit plan zei dat de renner op treindaken buiten beeld viel en dat er een cyaan waas over het beeld lag. Dat kwam door de testopzet, niet door het spel.)*
 - **De renners zelf.** Ze zijn technisch zwaar maar ogen stijf: een blokkerig hoofd, haar van kegels, weinig vorm in kleding en handen, en geen verschil tussen huid, stof en rubber. Het probleem is **ontwerp, materiaal en licht, niet detail**.
-- **Een volle HUD.** In één screenshot staan negen losse elementen tegelijk, plus een cyaan scherm-tint.
+- **Een volle HUD.** Score, multiplier, munten, pauze, NEON-letters, volgende wijk, combo, FLOW, routedoelen, meldingen, vaardigheid en Hover Deck staan vaak tegelijk in beeld.
+
+Alle acht wijken in 3.63, allemaal daglicht met witte mist:
+
+![](docs/plan/nu-wijken.webp)
 
 ### 2.6 Wat juist heel goed is (en blijft)
 
@@ -866,7 +870,7 @@ Meer driehoeken alleen maakt een figuur niet mooier: dat is nu te zien. De winst
 **Stap 5. In beeld brengen.**
 
 - **Menu:** de renner staat als held in het Depot (H14).
-- **In de run:** de camera iets lager en dichterbij, zodat de renner ongeveer 20–25% van de schermhoogte inneemt. Op treindaken en skyways schuift de camera mee omhoog, zodat hij nooit meer buiten beeld valt.
+- **In de run:** de renner neemt nu ongeveer een vijfde van de schermhoogte in (sinds 3.38). Dat houden we zo; we controleren na de nieuwe modellen of hij goed leesbaar blijft.
 - **Contactschaduw:** een zachte, donkere schaduw onder de voeten, zodat hij op de grond *staat*.
 
 **Werkwijze.** Eerst **alleen Zip**. Daarna zetten we oud en nieuw naast elkaar in het menu, in de run, dichtbij en ver weg. Pas als de gebruiker zegt "dit is beter", doen we de andere zeven.

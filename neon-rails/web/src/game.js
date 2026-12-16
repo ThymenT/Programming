@@ -16,6 +16,7 @@ import { weekIndex } from './challenges.js';
 import { passState, passTier, runXp, PASS_TIERS } from './pass.js';
 import { Ghost, loadGhost, saveGhost, loadFriendGhost, GHOST_HZ } from './ghost.js';
 import { ABILITIES, CHARGE } from './abilities.js';
+import * as playlog from './playlog.js';
 import { Tutorial, drillSteps } from './tutorial.js';
 import { currentChallenge, weeklyState, WEEKLY_TIERS } from './challenges.js';
 import { Particles, SpeedLines } from './effects.js';
@@ -590,6 +591,8 @@ export class Game {
     this.friendBeaten = false;
     this.setupGoalGates();
     todaysWord(this.save);
+    this.deathReason = null;
+    playlog.runStarted(mode, this.spec.id);
     this.state = 'running';
     this.save.stats.runs++;
     this.p.chase = 2.2;
@@ -1104,6 +1107,7 @@ export class Game {
     const s = this.save;
     delete s.pendingRun;
     const score = snap.score, dist = snap.dist;
+    playlog.runEnded({ dist, score, cause: this.state === 'gameover' ? (this.deathReason || 'finish') : 'quit', where: this.city && this.city.district ? this.city.district.id : '' });
     // Routes are short courses: they don't count for your best score or the run list
     const isRoute = snap.mode === 'route';
     const prevBest = s.best;
@@ -2045,6 +2049,7 @@ export class Game {
     } else this.coveredDrawn = false;
     this.frameStart = performance.now();
     let raw = (now - this.last) / 1000;
+    const rawIn = raw; // the real gap, for the play log's hitch count
     // smooth out uneven frame timing (common in WebView) so motion doesn't stutter
     if (raw > 0.25) raw = 1 / 60;
     // median of the last 5 frame times, without allocating
@@ -2159,6 +2164,7 @@ export class Game {
     const tEnd = performance.now();
     const pf = this.perf || (this.perf = { logic: 0, draw: 0, n: 0, t: 0, out: null });
     pf.logic += tDraw - this.frameStart; pf.draw += tEnd - tDraw; pf.n++; pf.t += dt;
+    if (this.state === 'running') playlog.frameTime(tEnd - this.frameStart, rawIn, this.city.district ? this.city.district.id : '');
     if (pf.t >= 0.5) {
       const info = this.renderer.info.render;
       pf.out = { logic: pf.logic / pf.n, draw: pf.draw / pf.n, calls: info.calls, tris: info.triangles };

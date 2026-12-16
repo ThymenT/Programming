@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadSave, writeSave, claimDaily } from './save.js';
 import { Audio } from './audio.js';
 import { Game } from './game.js';
+import { logSession } from './playlog.js';
 import { UI } from './ui.js';
 import { bindInput } from './input.js';
 import { setStageSink, stage } from './diag.js';
@@ -10,7 +11,7 @@ import { setLanguage } from './strings.js';
 import { hydrateIcons } from './icons.js';
 import { setupStage, viewLeft, viewSize } from './layout.js';
 
-const BUILD = '3.63.0';
+const BUILD = '3.64.0';
 window.NR_BUILD = BUILD;
 
 const params = new URLSearchParams(location.search);
@@ -76,6 +77,7 @@ function bootFailed(err) {
 
 async function boot() {
   const save = loadSave();
+  logSession();
   const audio = new Audio();
   audio.sound = save.settings.sound;
   audio.music = save.settings.music;

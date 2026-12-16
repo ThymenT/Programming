@@ -43,6 +43,24 @@ The track runs through seven districts, each with its own buildings, ground, pro
 **Rooftop Line** (an elevated viaduct over the rooftops), **Frost Line** (snowfall, pines) and **Sunset Boardwalk** (open sea, palms).
 A full day–night cycle runs as you go, with clouds, sunsets, stars and lit windows.
 
+### New in 3.64: evening neon (start of the 4.0 plan)
+
+The first step of the big plan in `PLAN.md`: every district now has its own time of day and its own colours, instead of the same pale daylight haze everywhere.
+
+- **A mood per district.** Over each district the light drifts from early evening towards night, and in the tunnel between two districts it eases across to the next one:
+  - **Downtown:** the blue hour into night, cyan neon against deep blue.
+  - **Old Town:** golden hour, warm light on the brick.
+  - **Harbor:** sunset into dusk under orange sodium light.
+  - **Neon Market:** night, with the signs at full blaze.
+  - **Rooftop Line:** a full orange sunset over the roofs.
+  - **Frost Line:** the blue hour before dawn over the snow.
+  - **Sunset Boardwalk:** a pink and violet sunset over the sea.
+  - **The Foundry:** a smoky red dusk.
+- **Sky, haze and painted skies follow the district's colour,** so no two districts look alike. Lit windows, street lamps and neon come on with the evening.
+- The Weekly "night" twist still makes every district night.
+- **Play log (Settings → Play log).** The game keeps a small log on the phone of how your runs end and where it stutters (hitches per district, the worst frame). COPY PLAY LOG copies it as text, together with the music check, so you can paste it in a chat. Nothing is sent anywhere.
+- Under the hood: the save now has a version number, and a test checks that a well-used old save comes across without losing anything.
+
 ### New in 3.63
 
 - **Settings → Sound always shows the music check and the version number**, for example "Music check: no cut-outs this session · version 3.63.0". Before the music has started it says so. You can now always see which version is installed.
