@@ -33,6 +33,9 @@ Dit document is het kompas voor de komende tijd. Elke nieuwe chat begint met dit
 | 3.65 | Fase 2: stijlmeter met 5 niveaus, op de beat, "net op tijd" bukken, crashlabel, "bijna je record" | ✅ |
 | 3.66 | Fase 3, deel 1: Courier Rank, save versie 2, Depot-menu (RUN · KAART · CREW · WINKEL + Vandaag), Logboek, NEON-woorden weg, rustiger HUD, nieuw resultaatscherm | ✅ |
 | 3.67 | Fase 3, deel 2: power-ups 7 → 5, Booster weg (alles terugbetaald, save versie 3) | ✅ |
+| 3.70 | Fase 4, deel 1: kaart van Lumen, 15 klussen van Akte 1 met sterren, Spoed / Achtervolging / Ontsnapping / Stijl, radioberichten, Kiko en Juno via het verhaal | ✅ |
+| 3.70 | Fase 6, deel 1: contracten per wijk in de eindeloze run (3 doelen, gouden contract = +2 multiplier in de volgende wijk) | ✅ |
+| volgende | Fase 4, deel 2: Escorte en Verkenning als echte mechaniek, stripscènes, tutorial wordt klus 1-1, set pieces (The Junction, The Tram, Crane Chase) | gepland |
 | later | Bordkrachten → uiterlijk komt samen met de Hover Tricks; renners via het verhaal komt met Akte 1 (Fase 4), zodat er niets verdwijnt zonder iets beters ervoor terug | gepland |
 
 Eerlijk erbij: het opsplitsen van `game.js` en `ui.js` uit Fase 0 doen we stap voor stap, met nieuwe modules (`style.js`, `rank.js`, `playlog.js`) in plaats van één grote verbouwing.

@@ -518,8 +518,50 @@
   .mode.home.poor { opacity: 0.6; }
   @keyframes glitchText { 0%, 86%, 100% { text-shadow: none; transform: none; } 88% { text-shadow: -2px 0 #ff2a6a, 2px 0 #3ff6ff; transform: translateX(2px); } 91% { text-shadow: 2px 0 #ff2a6a, -2px 0 #3ff6ff; transform: translateX(-3px) skewX(-8deg); } 94% { text-shadow: -1px 0 #ff2a6a, 1px 0 #3ff6ff; transform: none; } }
   /* the six screens */
+  /* 4.1 map of Lumen and the radio */
+  #radio { position: fixed; left: 50%; bottom: calc(118px + var(--safe-bot)); transform: translateX(-50%); width: min(88vw, 380px); z-index: 45; pointer-events: none; padding: 9px 13px 10px; border-radius: 14px; background: rgba(8,9,24,0.86); border: 1px solid rgba(255,255,255,0.12); border-left: 4px solid var(--rc, #3ff6ff); box-shadow: 0 8px 24px rgba(0,0,0,0.45); animation: radioIn 0.35s cubic-bezier(.2,1.2,.4,1); }
+  #radio b { display: block; font-family: var(--display); font-size: 11px; font-weight: 900; letter-spacing: 1.6px; color: var(--rc, #3ff6ff); }
+  #radio b::before { content: '◉ '; animation: pulse 0.7s infinite alternate; }
+  #radio p { margin: 3px 0 0; font-size: 13px; font-weight: 600; line-height: 1.35; color: #eef2ff; }
+  #radio.out { opacity: 0; transition: opacity 0.4s; }
+  @keyframes radioIn { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  .starico { color: var(--gold); font-weight: 900; margin-right: 2px; }
+  .mapline { position: relative; padding-left: 8px; }
+  .mapline::before { content: ''; position: absolute; left: 27px; top: 20px; bottom: 20px; width: 4px; border-radius: 2px; background: linear-gradient(var(--line-c, rgba(255,255,255,0.14)), rgba(255,255,255,0.08)); }
+  .stn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px 9px 4px; margin: 4px 0; border-radius: 14px; text-align: left; color: var(--t1, #e8ecff); }
+  .stn .sd { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 900; font-size: 14px; background: #0b0d22; border: 3px solid rgba(255,255,255,0.18); color: var(--t2); z-index: 1; }
+  .stn.open .sd { border-color: var(--sc); color: #fff; }
+  .stn.done .sd { background: var(--sc); color: #071018; box-shadow: 0 0 14px var(--sc); }
+  .stn.here .sd { animation: stnPulse 1.1s ease-in-out infinite alternate; }
+  @keyframes stnPulse { from { box-shadow: 0 0 0 0 var(--sc); } to { box-shadow: 0 0 0 8px transparent, 0 0 18px var(--sc); } }
+  .stn .si { flex: 1; min-width: 0; }
+  .stn .si b { display: block; font-family: var(--display); font-weight: 900; font-size: 15px; letter-spacing: 0.6px; }
+  .stn .si small { display: block; font-size: 12px; color: var(--t2); font-weight: 600; }
+  .stn .ss { font-family: var(--display); font-weight: 900; font-size: 13px; color: var(--gold); white-space: nowrap; }
+  .stn.dark { opacity: 0.45; }
+  .stn.sel { background: rgba(255,255,255,0.06); }
+  .jobs { margin: 0 0 10px 40px; display: flex; flex-direction: column; gap: 6px; }
+  .job { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(12,14,34,0.88); border: 1px solid var(--line); border-left: 3px solid var(--tc); }
+  .job .ji { flex: 1; min-width: 0; }
+  .job .ji b { display: block; font-weight: 800; font-size: 14px; }
+  .job .ji em { font-style: normal; font-family: var(--display); font-size: 10px; font-weight: 900; letter-spacing: 1.2px; color: var(--tc); }
+  .job .ji small { display: block; font-size: 11.5px; color: var(--t2); line-height: 1.3; margin-top: 2px; }
+  .job .jst { color: var(--gold); letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
+  .job .jst i { font-style: normal; color: rgba(255,255,255,0.2); }
+  .job.locked { opacity: 0.5; }
+  .job.next { box-shadow: 0 0 0 1.5px var(--tc), 0 0 16px color-mix(in srgb, var(--tc) 40%, transparent); }
+  .job .buy { flex: none; }
+  .mapmore { margin-top: 14px; }
+  .radioout { margin: 6px 0 8px; padding: 8px 11px; border-radius: 11px; background: rgba(255,255,255,0.05); border-left: 3px solid var(--rc, #3ff6ff); font-size: 13px; line-height: 1.35; text-align: left; }
+  .radioout b { display: block; font-family: var(--display); font-size: 10.5px; letter-spacing: 1.4px; color: var(--rc, #3ff6ff); }
   /* 4.0 HUD: one context box at a time. The Warden's bar or a route's goals push the district bar away */
-  #hud:has(#bossBar:not(.hidden)) #nextDist, #hud:has(#routeHud:not(.hidden)) #nextDist { display: none; }
+  #hud:has(#bossBar:not(.hidden)) #nextDist, #hud:has(#routeHud:not(.hidden):not(.contract)) #nextDist { display: none; }
+  #hud:has(#bossBar:not(.hidden)) #routeHud.contract { display: none; }
+  .scorebox > #routeHud { order: 1; } .scorebox > #feed { order: 2; } /* the STYLE chip sits right under the score */
+  #routeHud .rhtitle { display: block; font-style: normal; font-family: var(--display); font-size: 10.5px; font-weight: 900; letter-spacing: 1.3px; color: var(--cyan); }
+  #routeHud.contract { font-size: 11.5px; padding: 5px 8px; opacity: 0.92; }
+  #routeHud.contract.gold { border-color: rgba(255,210,26,0.7); box-shadow: 0 0 12px rgba(255,210,26,0.3); }
+  #routeHud.contract.gold .rhtitle { color: var(--gold); }
   #hud:has(#bossBar:not(.hidden)) #rivals { opacity: 0; }
   #word:empty { display: none; }
   /* 4.0 results: score, rank bar, next goal, buttons; the rest folds away */
@@ -944,6 +986,7 @@
 </div>
 
 <div id="toasts"></div>
+<div id="radio" class="hidden"><b></b><p></p></div>
 <div id="stickerPop"></div>
 <div id="banner"></div>
 <div id="introSkip" class="hidden" data-i18n="tap_to_skip">TAP TO SKIP</div>
@@ -1108,6 +1151,11 @@
   <div class="phead"><h2 data-i18n="shop">SHOP</h2><div class="chip"><span class="coin sm"></span><span id="sCoins">0</span></div><button class="close" id="shopClose" data-ic="close" aria-label="Close"></button></div>
   <div class="tabs"><button data-tab="up" class="on" data-i18n="power_ups">POWER-UPS</button><button data-tab="items" data-i18n="items">ITEMS</button></div>
   <div class="pbody" id="shopBody"></div>
+</div>
+
+<div id="map" class="screen panel hidden" data-ui>
+  <div class="phead"><h2>LUMEN</h2><div class="chip"><span class="starico">★</span><span id="mapStars">0</span></div><button class="close" id="mapClose" data-ic="close" aria-label="Close"></button></div>
+  <div class="pbody" id="mapBody"></div>
 </div>
 
 <div id="routes" class="screen panel hidden" data-ui>

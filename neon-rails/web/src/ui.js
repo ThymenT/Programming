@@ -4,6 +4,8 @@ import { ic } from './icons.js';
 import { routeSpec, routeRec, routeOpen, objText, totalBars, MAX_BARS, PER_CHAPTER, nextRoute, bars, encodeCourse, decodeCourse, prettyCode, COURSE_OBJS, COURSE_LENS, COURSE_PACES, COURSE_FEATS } from './routes.js';
 import { DISTRICTS } from './city.js';
 import { STORIES, storyId } from './story.js';
+import { STATIONS, TYPES as JOB_TYPES, WARDEN_STARS, OPEN_ACT, jobSpec, jobsOf, jobStars, jobCleared, jobOpen, stationStars, stationOpen, stationDone, currentJob, totalStars } from './jobs.js';
+import { DISTRICTS as CITY_DISTRICTS } from './city.js';
 import * as playlog from './playlog.js';
 import { on } from './features.js';
 import { STYLE, styleLevel } from './style.js';
@@ -30,7 +32,7 @@ const UNLOCKS = []; // (4.0: Moves, Stickers and Trophies live in the Logbook, o
 const rankOfSet = (set) => { for (let r = 5; r <= 50; r += 5) { const w = rankReward(r); if (w && w.set === set) return r; } return '?'; };
 const LOG_TABS = [['pass', 'RANK'], ['missions', 'TASKS'], ['moves', 'MOVES'], ['album', 'STICKERS'], ['trophies', 'TROPHIES']];
 const SKIP_COST = 1000;
-const PANELS = ['shop', 'missions', 'settings', 'trophies', 'profile', 'chars', 'moves', 'album', 'pass', 'routes'];
+const PANELS = ['shop', 'missions', 'settings', 'trophies', 'profile', 'chars', 'moves', 'album', 'pass', 'routes', 'map'];
 
 export class UI {
   constructor(save, audio) {
@@ -114,7 +116,8 @@ export class UI {
     click('btnDaily', () => game.start('daily'));
     click('btnWeekly', () => game.start('weekly'));
     // lost in the layers: this continues where you are; otherwise it dives into Layer -1
-    click('btnRoutes', () => this.openRoutes());
+    click('btnRoutes', () => this.openMap());
+    click('mapClose', () => this.closePanel('map'));
     click('routesClose', () => this.closePanel('routes'));
     click('btnGlitch', () => game.start(this.save.glitch && this.save.glitch.current ? 'normal' : 'glitch'));
     click('btnCityHome', () => this.buyHome());
@@ -179,7 +182,7 @@ export class UI {
       if (ni !== i) document.querySelector(`#shop .tabs button[data-tab="${tabs[ni]}"]`).click();
       return true;
     }
-    for (const id of ['missions', 'trophies', 'profile', 'settings', 'moves', 'album', 'pass']) {
+    for (const id of ['missions', 'trophies', 'profile', 'settings', 'moves', 'album', 'pass', 'map']) {
       if (this.visible(id)) {
         if (dir === 'right' && clearlySideways) { this.audio.play('click'); this.closePanel(id); }
         return true;
@@ -224,6 +227,7 @@ export class UI {
 
   // ---------- menu ----------
   showMenu() {
+    this.radio && $('radio') && this.radio(null);
     if (!this.holdSplash) $('loading').classList.add('hidden');
     if (this.game && this.game.state !== 'menu') return; // never draw the menu over a run
     $('menu').classList.remove('hidden');
@@ -246,8 +250,8 @@ export class UI {
     $('weeklyInfo').textContent = w.tiers >= WEEKLY_TIERS.length ? 'All goals done' : `Goal ${w.tiers + 1}/3`;
     $('btnWeekly').style.setProperty('--wc', ch.color);
     this.renderGlitchButtons();
-    const tb = totalBars(this.save);
-    $('routesInfo').textContent = tb ? `${tb}/${MAX_BARS}` : '';
+    const cj = currentJob(this.save), cs = cj && jobSpec(cj);
+    $('routesInfo').textContent = cs ? cs.title : `${totalStars(this.save)}★`;
     // full-screen panels sit on the painted menu backdrop that matches the time of day in the city
     document.body.style.setProperty('--panelArt', `url(assets/art/banner-menu-${(this.game.city && this.game.city.night > 0.5) ? 'night' : 'day'}.webp)`);
     const rk = rankOf(rankState(this.save).xp);
@@ -498,16 +502,86 @@ export class UI {
   }
 
   // the objectives of the route you're running, under the score
-  setRouteHud(list) {
+  setRouteHud(list, opts = null) {
     const el = $('routeHud');
-    if (!list) { el.classList.add('hidden'); return; }
+    if (!list) { el.classList.add('hidden'); el.classList.remove('contract', 'gold'); return; }
     el.classList.remove('hidden');
-    el.innerHTML = list.map((o) => `<div class="${o.done ? 'done' : ''}"><span>${o.done ? `<i class="om done">${ic('check', 11)}</i>` : '<i class="om"></i>'}${o.text}</span><b>${o.kind === 'clean' ? '' : `${Math.floor(o.prog)}/${o.n}`}</b></div>`).join('');
+    el.classList.toggle('contract', !!opts);
+    el.classList.toggle('gold', !!(opts && opts.gold));
+    const count = (o) => o.kind === 'time' ? `<span class="${o.prog > o.n ? 'warn' : ''}">${Math.max(0, o.n - Math.floor(o.prog))}s</span>` : ['clean', 'deliver', 'escape', 'thief', 'style'].includes(o.kind) ? '' : `${Math.floor(o.prog)}/${o.n}`;
+    el.innerHTML = (opts && opts.title ? `<em class="rhtitle">${opts.title}</em>` : '') + list.map((o) => `<div class="${o.done ? 'done' : ''}"><span>${o.done ? `<i class="om done">${ic('check', 11)}</i>` : '<i class="om"></i>'}${o.text}</span><b>${count(o)}</b></div>`).join('');
+  }
+
+  // a radio line from the Depot (Oma Ferro) or from HALO (DISPATCH): bottom of the screen, a few seconds
+  radio(from, text, color) {
+    const el = $('radio');
+    clearTimeout(this._radioT); clearTimeout(this._radioT2);
+    if (!text) { el.classList.add('hidden'); return; }
+    el.style.setProperty('--rc', from === 'DISPATCH' ? '#ff5a7a' : color || '#3ff6ff');
+    el.querySelector('b').textContent = from;
+    el.querySelector('p').textContent = text;
+    el.classList.remove('hidden', 'out');
+    const ms = Math.min(9000, 2600 + text.length * 45);
+    this._radioT = setTimeout(() => el.classList.add('out'), ms);
+    this._radioT2 = setTimeout(() => el.classList.add('hidden'), ms + 450);
+  }
+
+  // ---------- the map of Lumen: eight stations on one line, four jobs and a Warden each ----------
+  openMap() { this.renderMap(); this.openPanel('map'); }
+
+  renderMap() { this.keepScroll('mapBody', () => this._renderMap()); }
+
+  _renderMap() {
+    const s = this.save, cur = currentJob(s), curSt = cur ? jobSpec(cur).station : 0;
+    if (this.mapSel == null) this.mapSel = curSt || 1;
+    $('mapStars').textContent = totalStars(s);
+    const stars = (n) => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
+    let html = '<div class="hint note">Deliver the parcel, earn stars. Eight stars in a district call out its Warden; beat it and the district\'s lights come back on.</div><div class="mapline">';
+    STATIONS.forEach((st, k) => {
+      const n = k + 1, d = CITY_DISTRICTS.find((x) => x.id === st.id) || { name: st.id, color: '#3ff6ff' };
+      const open = stationOpen(s, n), done = stationDone(s, n), later = st.act > OPEN_ACT;
+      const crew = CHARACTERS.find((c) => c.id === st.crew);
+      const sub = later ? `Act ${st.act} · coming soon` : !open ? 'Beat the Warden before it to get here' : done ? `Lights on · ${crew ? crew.name : ''} is in the crew` : n === curSt ? 'You are here' : `${crew ? crew.name : ''}'s district`;
+      html += `<button class="stn ${open ? 'open' : 'dark'} ${done ? 'done' : ''} ${n === curSt ? 'here' : ''} ${this.mapSel === n ? 'sel' : ''}" data-stn="${n}" style="--sc:${d.color}"><span class="sd">${n}</span><span class="si"><b>${d.name.toUpperCase()}</b><small>${sub}</small></span>${open ? `<span class="ss">${stationStars(s, n)}/12 ★</span>` : ''}</button>`;
+      if (this.mapSel === n && open) {
+        html += '<div class="jobs">' + jobsOf(n).map((id) => {
+          const sp = jobSpec(id), t = JOB_TYPES[sp.type], ok = jobOpen(s, id), st2 = jobStars(s, id);
+          const lock = sp.n === 'w' ? `${stationStars(s, n)}/${WARDEN_STARS} ★ to call it out` : 'Finish the job before it';
+          const btn = ok ? `<button class="buy mini" data-job="${id}">${jobCleared(s, id) ? 'REPLAY' : 'PLAY'}</button>` : `<small class="lockt">${ic('lock', 12)}</small>`;
+          return `<div class="job ${ok ? '' : 'locked'} ${id === cur ? 'next' : ''}" style="--tc:${t.color}"><div class="ji"><em>${n}-${sp.n === 'w' ? 'W' : sp.n} · ${t.name}</em><b>${sp.title}</b><small>${ok ? sp.objs.filter((o) => o.kind !== 'deliver').map((o) => objText(o)).join(' · ') : lock}</small></div>${sp.n === 'w' && !jobCleared(s, id) ? '' : `<span class="jst">${stars(st2)}</span>`}${btn}</div>`;
+        }).join('') + '</div>';
+      }
+    });
+    html += '</div><button class="btn ghost mapmore" data-ui id="mapMore">MORE: FREE ROUTES · CREW STORIES · COURSE MAKER</button>';
+    $('mapBody').innerHTML = html;
+    $('mapBody').querySelectorAll('[data-stn]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); this.audio.play('click');
+      const n = +b.dataset.stn;
+      if (!stationOpen(s, n)) { this.audio.play('deny'); return; }
+      this.mapSel = this.mapSel === n ? 0 : n; this.renderMap();
+    }));
+    $('mapBody').querySelectorAll('[data-job]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); this.audio.play('click');
+      this.hideAll();
+      this.game.startRoute(b.dataset.job);
+    }));
+    $('mapMore').addEventListener('click', (e) => { e.stopPropagation(); this.audio.play('click'); this.openRoutes(); });
+  }
+
+  jobCard(r, sp) {
+    const rec = routeRec(this.save, sp.id), t = JOB_TYPES[sp.type];
+    const lines = sp.objs.map((o, i) => { const ok = r.route.done[i] || rec.obj[i]; return `<div class="obj ${ok ? 'done' : ''}"><span>${ok ? `<i class="om done">${ic('check', 11)}</i>` : `<i class="om miss">${ic('cross', 10)}</i>`}${objText(o)}</span><span>${r.route.newly.includes(i) ? '<span class="goldtxt">★ NEW</span>' : ''}</span></div>`; }).join('');
+    const nx = nextRoute(sp.id), canNext = r.route.finished && nx && routeOpen(this.save, nx);
+    const head = r.route.finished ? (r.route.cleared ? '<span class="goldtxt">JOB DONE!</span>' : '<span class="ok">DELIVERED</span>') : '<span class="warn">Reach the locker to finish the job</span>';
+    const out = r.route.finished && sp.outro ? `<div class="radioout" style="--rc:${sp.n === 'w' ? '#ffd21a' : '#3ff6ff'}"><b>OMA FERRO</b>${sp.outro}</div>` : '';
+    return `<div class="rinfo rcard" style="--fc:${t.color}"><b>${sp.station}-${sp.n === 'w' ? 'W' : sp.n} · ${sp.title.toUpperCase()}</b> · ${head}${out}${lines}
+      <div class="rbtns">${canNext ? '<button class="btn pink sm" data-ui id="resNextRoute">NEXT JOB ▶</button>' : ''}<button class="btn ghost sm" data-ui id="resToMap">MAP</button></div></div>`;
   }
 
   routeCard(r) {
     const sp = routeSpec(r.route.id);
     if (!sp) return '';
+    if (sp.job) return this.jobCard(r, sp);
     const rec = routeRec(this.save, sp.id);
     const lines = sp.objs.map((o, i) => `<div class="obj ${r.route.done[i] || rec.obj[i] ? 'done' : ''}"><span>${r.route.done[i] || rec.obj[i] ? `<i class="om done">${ic('check', 11)}</i>` : `<i class="om miss">${ic('cross', 10)}</i>`}${objText(o)}</span><span>${r.route.newly.includes(i) ? `+${sp.reward(o)}<span class="coin xs"></span>` : ''}</span></div>`).join('');
     const nx = nextRoute(sp.id);
@@ -1187,6 +1261,7 @@ export class UI {
   }
 
   showResults(r) {
+    this.radio(null);
     this.lastResult = r;
     $('hud').classList.add('hidden');
     $('resScore').textContent = '0';
@@ -1243,6 +1318,8 @@ export class UI {
       $('resDaily').insertAdjacentHTML('afterbegin', this.routeCard(r));
       const nb = $('resNextRoute'), rb = $('resRoutes');
       if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); this.hideAll(); this.stopReviveTimer(); this.game.routeId = nextRoute(r.route.id); this.game.restart('route'); });
+      const tm = $('resToMap');
+      if (tm) tm.addEventListener('click', (e) => { e.stopPropagation(); this.hideAll(); this.game.quitToMenu(); this.mapSel = null; this.openMap(); });
       if (rb) rb.addEventListener('click', (e) => { e.stopPropagation(); this.hideAll(); this.game.quitToMenu(); const nx = nextRoute(r.route.id) && routeOpen(this.save, nextRoute(r.route.id)) ? nextRoute(r.route.id) : r.route.id; if (nx.startsWith('s-')) { this.routeTab = 'story'; this.selStory = nx; } else if (nx.startsWith('c-')) { this.routeTab = 'maker'; } else { this.routeTab = 'routes'; this.selRoute = nx; } this.openRoutes(); });
     }
     $('resMissions').innerHTML = this.missionRows(true);

@@ -39,6 +39,8 @@ import { stage } from './diag.js';
 import { viewSize, paintBackdrop } from './layout.js';
 import { GlitchWorld } from './glitch.js';
 import { routeSpec, routeRec, objText, objEvent, objMax, routeOpen, prettyCode } from './routes.js';
+import { TYPES, STATIONS } from './jobs.js';
+import { makeContract, contractEvent, contractDone, GOAL_COINS, GOAL_XP, GOLD_MULT } from './contracts.js';
 import { installBend, setBend } from './curve.js';
 import { WALL_X, WALL_Y, GIM } from './gimmicks.js';
 import { Transitions, MenuTrain } from './transitions.js';
@@ -470,9 +472,10 @@ export class Game {
     this.rig.root.rotation.y = Math.PI + 0.25 - dir * 2.2;
     this.squash = -0.8;
   }
-  multiplier() { return Math.round((this.save.level + (this.boosted ? 5 : 0) + (this.runStars || 0)) * (this.mods.score || 1) * (this.glitch ? this.glitch.scoreMult() : 1) * 10) / 10; }
+  multiplier() { return Math.round((this.save.level + (this.boosted ? 5 : 0) + (this.runStars || 0) + (this.goldMult || 0)) * (this.mods.score || 1) * (this.glitch ? this.glitch.scoreMult() : 1) * 10) / 10; }
 
   resetRun() {
+    if (this.thief) { this.scene.remove(this.thief.root); this.thief = null; }
     if (this.anim) this.anim.reset();
     this.parcel = null; this.parcelCool = 0; if (this.carried) this.carried.visible = false; if (this.ui) this.ui.setParcel(null);
     this.tagOffer = null; if (this.ui) this.ui.setTag(null);
@@ -607,7 +610,7 @@ export class Game {
     if (playIntro) this.introSeen = true;
     if (!playIntro) this.audio.play('drone'); // with the intro the siren comes as the drone arrives
     this.audio.setTheme(districtAt(0).id);
-    this.visit = null; this.openVisit(districtAt(0).id);
+    this.visit = null; this.visitsRun = 0; this.nextGold = false; this.goldMult = 0; this.openVisit(districtAt(0).id);
     // now and then a run opens with its own song (Electric Rain) until the first district change
     this.opener = !!this.audio.trackManifest && (this.mode === 'normal' || this.mode === 'route') && Math.random() < 0.35;
     this.audio.endedSlot = null;
@@ -632,7 +635,8 @@ export class Game {
       this.world.spOff = r.spOff * TEMPO.distK;
       this.world.applyRoute(r.feat, r.len);
       this.routeRun = { prog: [0, 0, 0], done: [false, false, false], stumbles: 0, newly: [], finished: false, dirty: true };
-      this.ui.setModeTag(r.story ? `STORY · ${r.title.toUpperCase()}` : r.custom ? `COURSE ${prettyCode(r.code)}` : `ROUTE ${r.c + 1}-${r.i + 1}${r.hard ? ' · HARD' : ''}`);
+      if (r.job) this.ui.radio(r.from, r.intro, TYPES[r.type].color);
+      this.ui.setModeTag(r.job ? `${TYPES[r.type].name} · ${r.title.toUpperCase()}` : r.story ? `STORY · ${r.title.toUpperCase()}` : r.custom ? `COURSE ${prettyCode(r.code)}` : `ROUTE ${r.c + 1}-${r.i + 1}${r.hard ? ' · HARD' : ''}`);
       if (r.boss) this.boss.nextAt = 140; // the story's final chapter: the Warden comes early
     }
     if (mode === 'glitch') this.ui.setModeTag('GLITCH');
@@ -1450,6 +1454,7 @@ export class Game {
   track(type, value) {
     if (this.mode === 'practice') return; // practice never counts
     if (this.routeRun && this.state === 'running') this.routeProgress(type, value);
+    if (this.visit && this.visit.contract && this.state === 'running' && type !== 'clean') this.contractTick(type, value);
     this.missions.event(type, value);
     this.daily.event(type, value);
     if (['tricks', 'close', 'roofs', 'powerups', 'mystery', 'smash'].includes(type) && this.state === 'running') this.addCombo(type);
@@ -1466,6 +1471,7 @@ export class Game {
     if (lv > before && lv < 4 && this.state === 'running') {
       // a new style level: its name, in its colour (NEON announces itself as FLOW)
       this.ui.styleUp(STYLE[lv].name, STYLE[lv].color);
+      if (this.routeRun) this.routeProgress('style', lv);
       this.audio.play('lane');
       this.rumble([14, 0.35]);
     }
@@ -1766,6 +1772,28 @@ export class Game {
   openVisit(id) {
     const ok = ['normal', 'daily', 'weekly'].includes(this.mode) && !this.tut && !(this.glitch && this.glitch.inVoid);
     this.visit = ok ? { id, coins: 0, moves: 0, clean: true } : null;
+    // a contract for this district (endless runs): three goals; a gold one raises the multiplier here
+    this.goldMult = ok && this.nextGold ? GOLD_MULT : 0;
+    this.nextGold = false;
+    if (ok) { this.visit.contract = makeContract(this.visitsRun || 0); this.visit.contract.gold = this.goldMult > 0; this.visitsRun = (this.visitsRun || 0) + 1; }
+    this.showContract();
+  }
+
+  showContract() {
+    const v = this.visit, c = v && v.contract;
+    if (!c) { if (!this.routeRun) this.ui.setRouteHud(null); return; }
+    const d = DISTRICTS.find((x) => x.id === v.id);
+    this.ui.setRouteHud(c.goals.map((g) => ({ text: g.text, prog: g.prog, n: g.n, done: g.done, kind: g.ev === 'clean' ? 'clean' : g.ev })), { title: `${c.gold ? 'GOLD ' : ''}CONTRACT · ${d ? d.name.toUpperCase() : ''}${c.gold ? ` · +${GOLD_MULT}x` : ''}`, gold: c.gold });
+  }
+
+  contractTick(type, value) {
+    const c = this.visit.contract, got = contractEvent(c, type, value);
+    if (!got.length) { if (c.goals.some((g) => g.ev === type && !g.done)) this.showContract(); return; }
+    for (const g of got) { this.save.coins += GOAL_COINS; this.coinsDirty = true; this.addXp(GOAL_XP); }
+    this.audio.play('mission'); this.vibrate(25);
+    this.ui.popup(contractDone(c) ? 'CONTRACT DONE! GOLD NEXT' : 'CONTRACT ✓');
+    if (contractDone(c)) this.nextGold = true;
+    this.showContract();
   }
 
   closeVisit(left) {
@@ -1773,6 +1801,8 @@ export class Game {
     this.visit = null;
     if (!v || !left) return;
     if (v.clean) this.award(v.id, 'clean');
+    // crossing clean completes a contract's "no stumble" goal on the way out
+    if (v.contract && v.clean) { const g = v.contract.goals.find((x) => x.ev === 'clean' && !x.done); if (g) { this.visit = v; this.contractTick('clean', 1); this.visit = null; } }
   }
 
   award(did, kind) {
@@ -2298,6 +2328,7 @@ export class Game {
   updateRun(dt) {
     const p = this.p;
     this.runTime += dt;
+    this.lastDt = dt;
     // the RAIL LAUNCH / BOOST offer goes after a few seconds, or with your first dodge
     if (this.runTime > 3.2 && this.boostWindow) this.closeBoosts();
     // Assist: a lower top speed (the opening pace stays the same; only the later, fastest part is capped)
@@ -2840,24 +2871,79 @@ export class Game {
     fl.visible = ahead < 260 && ahead > -20;
     if (fl.visible) fl.position.set(0, 0, -ahead);
     if (!R.finished && this.dist >= r.len && this.state === 'running') { this.finishRoute(); return; }
+    if (this.state === 'running') {
+      // a Rush job's clock, counting in whole seconds
+      r.objs.forEach((o, i) => { if (o.kind === 'time' && !R.done[i]) { const t = Math.floor(this.runTime || 0); if (t !== R.prog[i]) { R.prog[i] = t; R.dirty = true; if (t > o.n) R.late = true; } } });
+      // an Escape job: the drone never lets go, so any stumble is a catch
+      if (r.escape) this.p.chase = Math.max(this.p.chase, 1.5);
+      if (r.thief) this.updateThief();
+    }
     if (R.dirty) { R.dirty = false; this.ui.setRouteHud(r.objs.map((o, i) => ({ text: objText(o), prog: Math.min(R.prog[i], o.n), n: o.n, done: R.done[i], kind: o.kind }))); }
   }
 
   finishRoute() {
     const R = this.routeRun, r = this.route;
     R.finished = true;
-    r.objs.forEach((o, i) => { if (o.kind === 'clean' && !R.done[i] && R.stumbles === 0 && this.revives === 0) this.completeObjective(i); });
+    r.objs.forEach((o, i) => {
+      if (R.done[i]) return;
+      if (o.kind === 'clean' && R.stumbles === 0 && this.revives === 0) this.completeObjective(i);
+      if (o.kind === 'deliver' || (o.kind === 'escape' && this.revives === 0) || (o.kind === 'time' && (this.runTime || 0) <= o.n)) this.completeObjective(i);
+    });
+    if (this.thief) { this.thief.root.visible = false; }
     const rec = routeRec(this.save, r.id);
     R.clearedNow = !rec.cleared;
     rec.cleared = true;
     if (R.clearedNow) { const bonus = r.hard ? 400 : 150; this.save.coins += bonus; R.clearBonus = bonus; }
+    // a Warden beaten: the district's lights come back on and its crew member joins
+    if (r.job && r.n === 'w' && R.clearedNow) {
+      const who = STATIONS[r.station - 1] && STATIONS[r.station - 1].crew, c = CHARACTERS.find((x) => x.id === who);
+      if (c && !this.save.chars.includes(c.id)) { this.save.chars.push(c.id); setTimeout(() => this.ui.toast(`${c.name.toUpperCase()} JOINS THE CREW!`, 'Pick them in CREW. Their district is yours again.', 'level'), 1200); }
+      else setTimeout(() => this.ui.toast(`${r.district.name.toUpperCase()}: LIGHTS ON`, 'The district is yours again. The next station is open on the map.', 'level'), 1200);
+    }
     this.audio.play('firework');
     this.ui.flash('#ffffff');
-    this.ui.popup(R.clearedNow ? 'ROUTE CLEARED!' : 'FINISH!');
+    this.ui.popup(r.job ? 'DELIVERED!' : R.clearedNow ? 'ROUTE CLEARED!' : 'FINISH!');
     this.particles.emit(this.p.x, 2, -2, 0xffd21a, 30, 9, 1, 0.8);
     this.state = 'gameover';
     this.audio.jet(false); this.audio.grind(false);
     setTimeout(() => { if (this.state === 'gameover') this.endRun(); }, 900);
+  }
+
+  // A Chase job: a HALO drone flies ahead with the parcel, low over the tracks, switching lanes.
+  // Run in its lane to close in (it can't shake you there), then jump into it to grab the parcel.
+  updateThief() {
+    const p = this.p, dt = Math.min(0.05, this.lastDt || 1 / 60);
+    let T = this.thief;
+    if (!T) {
+      const d = buildDrone();
+      d.root.scale.setScalar(0.6);
+      this.scene.add(d.root);
+      T = this.thief = { root: d.root, gap: 46, lane: 1, x: 0, laneT: 3, caught: false, t: 0 };
+    }
+    if (T.caught) { T.t += dt; T.root.position.y += dt * 9; T.root.position.z -= dt * 20; T.root.visible = T.t < 1.2; return; }
+    T.t += dt;
+    T.laneT -= dt;
+    if (T.laneT <= 0) { // a new lane, never two steps at once
+      const opts = [T.lane - 1, T.lane + 1].filter((l) => l >= 0 && l <= 2);
+      T.lane = opts[Math.floor(Math.random() * opts.length)];
+      T.laneT = T.gap < 12 ? 1.2 + Math.random() * 1.1 : 2.2 + Math.random() * 1.8; // jumpier when you're close
+    }
+    const lx = (T.lane - 1) * 2.6;
+    T.x += (lx - T.x) * Math.min(1, dt * 3);
+    const same = Math.abs(p.x - lx) < 1.1;
+    // closing in: fast in its lane, slow elsewhere; it pulls away when you stumble
+    T.gap += (same ? -2.4 : -0.3) * dt + (this.speedPenalty > 0.05 ? 5 * dt : 0);
+    T.gap = Math.max(2.2, Math.min(50, T.gap));
+    T.root.position.set(T.x, 2.9 + Math.sin(T.t * 5) * 0.18, -T.gap);
+    T.root.rotation.z = (lx - T.x) * -0.15;
+    T.root.visible = true;
+    if (T.gap < 3.2 && same && p.y > 1.1) {
+      T.caught = true;
+      this.audio.play('mission'); this.ui.flash('#ff4df0'); this.vibrate(40);
+      this.ui.popup('GOT IT BACK!');
+      this.addCombo('tricks');
+      this.track('thief', 1);
+    }
   }
 
   makeFinishLine() {

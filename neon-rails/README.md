@@ -43,6 +43,16 @@ The track runs through seven districts, each with its own buildings, ground, pro
 **Rooftop Line** (an elevated viaduct over the rooftops), **Frost Line** (snowfall, pines) and **Sunset Boardwalk** (open sea, palms).
 A full day–night cycle runs as you go, with clouds, sunsets, stars and lit windows.
 
+### New in 3.70: the map of Lumen and Act 1 (phase 4 of the 4.0 plan, part 1)
+
+- **MAP opens the map of Lumen:** eight stations on one metro line. Downtown, Old Town and Harbor (Act 1) are playable; the other five are dark until Act 2.
+- **15 hand-made jobs** in Act 1, four per district plus a Warden fight. Each job has three stars, and the first is always for delivering the parcel to the locker. Eight stars in a district call out its Warden.
+- **Job types:** Delivery; **Rush** (beat the clock to the locker); **Chase** (a HALO drone steals the parcel: run in its lane to close in, then jump into it); **Escape** (the drone stays on your heels the whole job, so one stumble and it has you); **Style** (reach a STYLE level). Escort and Explore jobs play as deliveries for now; their own mechanics come later.
+- **The radio:** Oma Ferro (Last Mile) and DISPATCH (HALO) talk to you at the start of every job, and Oma Ferro has the last word on the results screen.
+- **Crew through the story:** beating Old Town's Warden brings Kiko into the crew, Harbor's brings Juno. Beating Downtown's turns its lights back on.
+- The old free routes, crew stories and the Course Maker are still there, under MORE at the bottom of the map.
+- **Contracts in the endless run** (phase 6, part 1): every district hands you a contract of three short goals (air tricks, close calls, a grind, a Side Flip, crossing it without stumbling...). Each goal pays 30 coins and 50 XP on the spot; all three make it a **gold contract**, and the next district runs at +2 multiplier. The STYLE chip now sits right under the score, the contract below it.
+
 ### New in 3.67: five power-ups (phase 3 of the 4.0 plan, part 2)
 
 - **Five power-ups on the track:** Coin Magnet, Jet Pack, Spring Boots, Shield Bubble and the Data Crate. Score x2 is now part of the STYLE meter, and Turbo and Slow-Mo live on as the signature abilities of Byte (Overclock) and Mika (Fresh Powder).

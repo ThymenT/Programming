@@ -5,6 +5,7 @@
 // Clearing a whole chapter opens its Hard versions: faster, tougher goals, bigger rewards.
 import { DISTRICTS } from './city.js';
 import { storySpec, storyOpen, storyNext } from './story.js';
+import { jobSpec, jobOpen, jobNext } from './jobs.js';
 
 export const PER_CHAPTER = 5;
 
@@ -22,6 +23,12 @@ const OBJ = {
   crew: { ev: 'crew', text: () => 'High-five a crewmate', feat: { crew: true } },
   clean: { ev: null, text: () => 'Reach the finish without stumbling' },
   boss: { ev: 'boss', text: () => 'Defeat the Warden' },
+  // jobs (jobs.js): checked at the locker, or reported by the game as they happen
+  deliver: { ev: null, text: () => 'Deliver the parcel to the locker' },
+  time: { ev: null, text: (n) => `Reach the locker within ${n}s` },
+  style: { ev: 'style', max: true, text: (n) => `Reach ${['ON TIME', 'QUICK', 'EXPRESS', 'PRIORITY', 'NEON'][n] || 'NEON'} style` },
+  thief: { ev: 'thief', text: () => 'Catch the thief drone: jump into it' },
+  escape: { ev: null, text: () => 'Stay ahead of the drone: one stumble and it has you' },
 };
 
 function rng(seed) {
@@ -38,6 +45,7 @@ function rng(seed) {
 // route id: `${chapter}-${index}` or `${chapter}-${index}h` for Hard
 export function routeSpec(id) {
   if (id && id.startsWith('s-')) return storySpec(id);
+  if (id && id.startsWith('j-')) return jobSpec(id);
   if (id && id.startsWith('c-')) return courseSpec(id);
   const m = /^(\d+)-(\d+)(h?)$/.exec(id);
   if (!m) return null;
@@ -89,6 +97,7 @@ export const bars = (save, id) => { const r = routeState(save)[id]; return r ? r
 // three routes of this one are cleared; Hard when the whole chapter is cleared
 export function routeOpen(save, id) {
   if (id && id.startsWith('s-')) return storyOpen(save, id);
+  if (id && id.startsWith('j-')) return jobOpen(save, id);
   if (id && id.startsWith('c-')) return !!courseSpec(id);
   const sp = routeSpec(id);
   if (!sp) return false;
@@ -108,13 +117,14 @@ export function routeOpen(save, id) {
 
 export function totalBars(save) {
   let n = 0;
-  for (const [id, r] of Object.entries(routeState(save))) if (!id.startsWith('s-') && !id.startsWith('c-')) n += r.obj.filter(Boolean).length;
+  for (const [id, r] of Object.entries(routeState(save))) if (!id.startsWith('s-') && !id.startsWith('c-') && !id.startsWith('j-')) n += r.obj.filter(Boolean).length;
   return n;
 }
 export const MAX_BARS = DISTRICTS.length * PER_CHAPTER * 2 * 3;
 
 export function nextRoute(id) {
   if (id && id.startsWith('s-')) return storyNext(id);
+  if (id && id.startsWith('j-')) return jobNext(id);
   if (id && id.startsWith('c-')) return null;
   const sp = routeSpec(id);
   if (!sp) return null;

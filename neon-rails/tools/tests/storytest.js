@@ -15,7 +15,7 @@ const OUT = 'st';
   });
   const log = [];
   log.push(['char0', await page.evaluate(() => __game.save.char)]);
-  await page.evaluate(() => { document.getElementById('btnRoutes').click(); __game._step(0.3); document.querySelector('[data-rtab="story"]').click(); __game._step(0.3); });
+  await page.evaluate(() => { document.getElementById('btnRoutes').click(); __game._step(0.3); document.getElementById('mapMore').click(); __game._step(0.3); document.querySelector('[data-rtab="story"]').click(); __game._step(0.3); });
   await page.screenshot({ path: `${OUT}/s1-tab.png`, timeout: 300000 });
   log.push(['tab', await page.evaluate(() => ({ chips: document.querySelectorAll('[data-story]').length, open: [...document.querySelectorAll('[data-story]:not(.locked)')].map(e => e.dataset.story), sel: __game.ui.selStory, info: (document.querySelector('.rinfo')||{innerText:''}).innerText.replace(/\n/g, ' / ').slice(0, 300) }))]);
   // select kiko chapter 0 and go

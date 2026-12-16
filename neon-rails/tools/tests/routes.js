@@ -14,7 +14,7 @@ const OUT = 'rt';
   });
   const log = [];
   log.push(['menu', await page.evaluate(() => document.getElementById('btnRoutes').innerText.replace(/\n/g, ' / '))]);
-  await page.evaluate(() => { document.getElementById('btnRoutes').click(); __game._step(0.3); });
+  await page.evaluate(() => { document.getElementById('btnRoutes').click(); __game._step(0.3); document.getElementById('mapMore').click(); __game._step(0.3); });
   await page.screenshot({ path: `${OUT}/r1-map.png`, timeout: 300000 });
   log.push(['map', await page.evaluate(() => ({ chapters: document.querySelectorAll('.chapter').length, open: [...document.querySelectorAll('.rchip:not(.locked)')].map((e) => e.dataset.route), info: document.querySelector('.rinfo') && document.querySelector('.rinfo').innerText.replace(/\n/g, ' / ') }))]);
   // run 1-1
