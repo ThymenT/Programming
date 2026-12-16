@@ -98,6 +98,24 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Collects what the camera says about two-way audio (RTSP + ONVIF). No password in the output. */
+    suspend fun diagnoseTalk(): String = withContext(Dispatchers.IO) {
+        val c = config.value ?: return@withContext "Geen camera ingesteld (demo-modus?)"
+        val rtsp = runCatching { RtspBackchannelClient(c).diagnose() }.getOrElse { "RTSP: ${it.message}" }
+        val onvif = runCatching { OnvifPtzClient(c).audioReport() }.getOrElse { "ONVIF: ${it.message}" }
+        val verdict = runCatching { RtspBackchannelClient(c).probe() }.getOrNull()
+        buildString {
+            appendLine("TripCam ${nl.tripcam.babymonitor.BuildConfig.VERSION_NAME} terugspreek-diagnose")
+            appendLine("Camera ${c.host} RTSP ${c.rtspPort} ONVIF ${c.onvifPort}")
+            appendLine("Conclusie: " + (verdict?.let { "terugspreekkanaal gevonden (${it.control}, ${if (it.aLaw) "PCMA" else "PCMU"})" }
+                ?: "geen bruikbaar terugspreekkanaal gevonden"))
+            appendLine()
+            appendLine(onvif.trim())
+            appendLine()
+            append(rtsp.trim())
+        }
+    }
+
     // ---------------------------------------------------------------- PTZ
 
     private fun onvif(): OnvifPtzClient? = engine.onvif()

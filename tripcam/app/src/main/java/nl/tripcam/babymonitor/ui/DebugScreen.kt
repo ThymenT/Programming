@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +82,37 @@ fun DebugScreen(vm: MonitorViewModel) {
                     Text("Gesimuleerde rustige babykamer om alles zonder camera te testen.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = { vm.startDemo() }, modifier = Modifier.fillMaxWidth()) { Text("Start demo-modus") }
+                }
+            }
+            Section("Terugspreken") {
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                val context = androidx.compose.ui.platform.LocalContext.current
+                var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
+                var report by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                Text("Vraagt de camera via RTSP en ONVIF welk audiokanaal hij lokaal aanbiedt. Deel de uitkomst als terugspreken niet werkt.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = {
+                    busy = true; report = null
+                    scope.launch { report = vm.diagnoseTalk(); busy = false }
+                }, enabled = !busy && !st.demo, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (busy) "Bezig… (± 10 s)" else "Terugspreek-diagnose")
+                }
+                report?.let { r ->
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(r, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("TripCam diagnose", r))
+                        }) { Text("Kopiëren") }
+                        OutlinedButton(onClick = {
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT, r)
+                            context.startActivity(android.content.Intent.createChooser(send, "Diagnose delen"))
+                        }) { Text("Delen") }
+                    }
                 }
             }
             Section("Status") {

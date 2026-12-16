@@ -4,7 +4,7 @@ Native Android-app (Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 35
 
 ## Installeren op jullie telefoons
 
-1. Zet `TripCam-1.0.1.apk` op de telefoon (bijvoorbeeld via Google Drive, WhatsApp-naar-jezelf of een USB-kabel).
+1. Zet `TripCam-1.0.2.apk` op de telefoon (bijvoorbeeld via Google Drive, WhatsApp-naar-jezelf of een USB-kabel).
 2. Tik op het bestand. Android vraagt eenmalig om **"Installeren uit onbekende bronnen"** toe te staan voor die app (Bestanden / Chrome / Drive). Sta dat toe en installeer.
 3. Open TripCam. De setup staat al ingevuld: `192.168.178.159`, RTSP `8554`, ONVIF `8000`, gebruiker `admin`, substream `Streaming/Channels/102`, hoofdstream `Streaming/Channels/101`. Vul alleen het **wachtwoord** in.
 4. Tik op **Test verbinding**. Bij `RTSP-stream: OK ✓` tik je op **Opslaan en starten**.
@@ -23,6 +23,9 @@ Ga naar *Instellingen → Test- & debugpaneel*:
 - **Demo-modus:** een gesimuleerde babykamer om alles zonder camera te proberen.
 
 ## Versies
+- **1.0.2:** terugspreken herkent meer camera's.
+  - Naast `a=sendonly` worden nu ook geaccepteerd: een expliciete `a=sendrecv`-audiotrack, en een extra audiotrack die alleen verschijnt als om het backchannel gevraagd wordt.
+  - Nieuw in het debugpaneel: *Terugspreek-diagnose*, met de ruwe RTSP- en ONVIF-antwoorden over audio, om te kopiëren of te delen.
 - **1.0.1:** het streampad wordt automatisch gevonden.
   - De camera gaf `DESCRIBE 454` op het pad `/102`.
   - Nieuwe standaard: `Streaming/Channels/101|102`.
@@ -48,7 +51,7 @@ Ga naar *Instellingen → Test- & debugpaneel*:
 ## Bouwen
 ```bash
 bash ../neon-rails/tools/setup-android-sdk.sh       # Android SDK (verse container)
-./gradlew testDebugUnitTest                         # 55 tests
+./gradlew testDebugUnitTest                         # 59 tests
 ./gradlew assembleRelease                           # app/build/outputs/apk/release/app-release.apk
 ```
 - **Release-signing:** het release-build leest `keystore.properties` met `tripcam-release.keystore`. Commit die twee bestanden nooit. Zonder deze keystore kan een nieuwe APK niet als update over de geïnstalleerde app heen.

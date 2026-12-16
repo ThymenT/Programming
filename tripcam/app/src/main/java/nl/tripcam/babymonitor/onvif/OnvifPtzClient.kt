@@ -78,6 +78,30 @@ class OnvifPtzClient(private val config: CameraConfig) {
 
     suspend fun removePreset(token: String) = call(ptzUrl) { t -> Soap.removePreset(t, token) }
 
+    /** What the camera reports about audio output (speaker) over ONVIF, for the talk diagnosis. */
+    suspend fun audioReport(): String = withContext(Dispatchers.IO) {
+        buildString {
+            runCatching { if (profileToken == null) connect() }.onFailure { appendLine("ONVIF verbinden: ${it.message}") }
+            val services = runCatching { post(config.onvifDeviceUrl, Soap.body(Soap.GET_SERVICES)) }
+            services.onSuccess { xml ->
+                val ns = Xml.texts(xml, "Namespace")
+                appendLine("ONVIF-services: " + ns.joinToString(", ") { it.substringAfter("onvif.org/").substringBefore("/wsdl") })
+                val dio = Xml.blocks(xml, "Service").firstOrNull { it.contains("deviceIO") }?.let { Xml.text(it, "XAddr") }
+                if (dio != null) {
+                    runCatching { post(rebase(dio), Soap.body(Soap.GET_AUDIO_OUTPUTS)) }
+                        .onSuccess { appendLine("DeviceIO AudioOutputs: ${Xml.attrs(it, "AudioOutputs", "token").ifEmpty { listOf("geen") }}") }
+                        .onFailure { appendLine("DeviceIO GetAudioOutputs: ${it.message}") }
+                } else appendLine("Geen DeviceIO-service (dus geen ONVIF-speaker gemeld)")
+            }.onFailure { appendLine("GetServices: ${it.message}") }
+            runCatching { post(mediaUrl, Soap.body(Soap.GET_AUDIO_OUTPUT_CONFIGS)) }
+                .onSuccess { appendLine("Media AudioOutputConfigurations: ${Xml.attrs(it, "Configurations", "token").ifEmpty { listOf("geen") }}") }
+                .onFailure { appendLine("GetAudioOutputConfigurations: ${it.message}") }
+            runCatching { post(mediaUrl, Soap.body(Soap.GET_PROFILES)) }.onSuccess { xml ->
+                appendLine("Profielen met AudioOutputConfiguration: ${xml.contains("AudioOutputConfiguration")}, met AudioDecoderConfiguration: ${xml.contains("AudioDecoderConfiguration")}")
+            }
+        }
+    }
+
     /** Quick unauthenticated reachability check (used by the setup wizard). */
     suspend fun ping(): Boolean = withContext(Dispatchers.IO) {
         runCatching { post(config.onvifDeviceUrl, Soap.body(Soap.GET_SYSTEM_DATE_TIME), auth = false, timeoutMs = 3000) }.isSuccess
@@ -127,6 +151,9 @@ object Soap {
     const val GET_SYSTEM_DATE_TIME = "<tds:GetSystemDateAndTime/>"
     const val GET_CAPABILITIES = "<tds:GetCapabilities><tds:Category>All</tds:Category></tds:GetCapabilities>"
     const val GET_PROFILES = "<trt:GetProfiles/>"
+    const val GET_SERVICES = "<tds:GetServices><tds:IncludeCapability>false</tds:IncludeCapability></tds:GetServices>"
+    const val GET_AUDIO_OUTPUTS = "<tmd:GetAudioOutputs xmlns:tmd=\"http://www.onvif.org/ver10/deviceIO/wsdl\"/>"
+    const val GET_AUDIO_OUTPUT_CONFIGS = "<trt:GetAudioOutputConfigurations/>"
 
     fun envelope(header: String, body: String) =
         """<?xml version="1.0" encoding="UTF-8"?><s:Envelope $NS>$header$body</s:Envelope>"""

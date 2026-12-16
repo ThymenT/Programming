@@ -64,6 +64,35 @@ class RtspBackchannelClient(private val config: CameraConfig) {
         }
     }
 
+    /** Raw RTSP answers about audio, for the talk diagnosis (never contains the password). */
+    fun diagnose(): String = buildString {
+        for (path in listOf(config.subPath, config.mainPath).distinct()) {
+            val url = "rtsp://${config.host}:${config.rtspPort}/${path.trimStart('/')}"
+            appendLine("== RTSP $url")
+            val conn = try { Connection(url) } catch (e: IOException) { appendLine("verbinden mislukt: ${e.message}"); continue }
+            try {
+                val opt = conn.request("OPTIONS", url)
+                appendLine("OPTIONS ${opt.code}  Public: ${opt.headers["public"] ?: "-"}")
+                for ((label, extra) in listOf("met Require-backchannel" to mapOf("Accept" to "application/sdp", REQUIRE),
+                    "zonder Require" to mapOf("Accept" to "application/sdp"))) {
+                    val r = conn.request("DESCRIBE", url, extra)
+                    appendLine("-- DESCRIBE $label: ${r.code}")
+                    r.headers["unsupported"]?.let { appendLine("Unsupported: $it") }
+                    val audio = Sdp.audioSections(r.body)
+                    appendLine("audiotracks: " + if (audio.isEmpty()) "geen" else audio.joinToString("; ") {
+                        "${it.control} ${it.direction} [${it.codecs}]"
+                    })
+                    if (r.body.isNotBlank()) appendLine(r.body.trim().lines().filter { l ->
+                        !l.startsWith("a=fmtp") && !l.startsWith("a=x-") }.joinToString("\n"))
+                }
+            } catch (e: IOException) {
+                appendLine("fout: ${e.message}")
+            } finally {
+                conn.close()
+            }
+        }
+    }
+
     /** True if the camera advertises a backchannel (DESCRIBE only). */
     fun probe(): BackchannelTrack? {
         for (path in listOf(config.subPath, config.mainPath).distinct()) {
@@ -103,8 +132,12 @@ class RtspBackchannelClient(private val config: CameraConfig) {
             val r = request("DESCRIBE", url, mapOf("Accept" to "application/sdp", REQUIRE))
             if (r.code == 551 || r.code == 501) throw BackchannelUnsupportedException()
             if (r.code != 200) throw IOException("DESCRIBE mislukt (${r.code})")
-            val track = Sdp.findBackchannel(r.body) ?: throw BackchannelUnsupportedException()
             val base = r.headers["content-base"] ?: r.headers["content-location"] ?: url
+            Sdp.findBackchannel(r.body)?.let { return it to base }
+            // Not marked the ONVIF way: compare with the normal answer to spot an extra (talk) track.
+            val normal = request("DESCRIBE", url, mapOf("Accept" to "application/sdp"))
+            val track = Sdp.findBackchannel(r.body, normal.body.takeIf { normal.code == 200 })
+                ?: throw BackchannelUnsupportedException()
             return track to base
         }
 

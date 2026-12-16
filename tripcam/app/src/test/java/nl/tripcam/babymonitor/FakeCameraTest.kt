@@ -178,6 +178,15 @@ class FakeRtspCameraTest {
         }
     }
 
+    @Test fun diagnosisListsAudioTracksWithoutPassword() {
+        FakeRtspCamera(withBackchannel = true).use { cam ->
+            val d = RtspBackchannelClient(cfg(cam.port)).diagnose()
+            assertTrue(d, d.contains("DESCRIBE met Require-backchannel: 200"))
+            assertTrue(d, d.contains("trackID=5 sendonly [PCMA/8000]"))
+            assertTrue(!d.contains("geheim"))
+        }
+    }
+
     @Test fun streamCheckUsesDigestAuth() {
         FakeRtspCamera(withBackchannel = false).use { cam ->
             assertEquals(200, RtspBackchannelClient(cfg(cam.port)).checkStream("102"))

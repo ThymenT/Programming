@@ -84,6 +84,24 @@ class SdpTest {
         assertEquals(true, Sdp.findBackchannel(s)!!.aLaw)
     }
 
+    @Test fun extraTrackOnlyWithRequireIsBackchannel() {
+        val normal = "v=0\r\nm=video 0 RTP/AVP 96\r\na=control:track1\r\nm=audio 0 RTP/AVP 8\r\na=rtpmap:8 PCMA/8000\r\na=control:track2\r\n"
+        val withRequire = normal + "m=audio 0 RTP/AVP 8\r\na=rtpmap:8 PCMA/8000\r\na=control:track3\r\n"
+        assertNull(Sdp.findBackchannel(withRequire))
+        assertEquals("track3", Sdp.findBackchannel(withRequire, normal)!!.control)
+    }
+
+    @Test fun twoWayAudioTrack() {
+        val s = "v=0\r\nm=audio 0 RTP/AVP 0\r\na=control:in\r\na=recvonly\r\nm=audio 0 RTP/AVP 0\r\na=control:talk\r\na=sendrecv\r\n"
+        assertEquals("talk", Sdp.findBackchannel(s)!!.control)
+    }
+
+    @Test fun nonG711BackchannelIsNotUsable() {
+        val s = "v=0\r\nm=audio 0 RTP/AVP 97\r\na=rtpmap:97 MPEG4-GENERIC/16000\r\na=control:t\r\na=sendonly\r\n"
+        assertNull(Sdp.findBackchannel(s))
+        assertEquals("MPEG4-GENERIC/16000", Sdp.audioSections(s).single().codecs)
+    }
+
     @Test fun resolveControl() {
         assertEquals("rtsp://h:8554/102/trackID=3", Sdp.resolveControl("rtsp://h:8554/102/", "trackID=3"))
         assertEquals("rtsp://h/x", Sdp.resolveControl("rtsp://h:8554/102/", "rtsp://h/x"))
