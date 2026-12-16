@@ -10,7 +10,8 @@ import { setLanguage } from './strings.js';
 import { hydrateIcons } from './icons.js';
 import { setupStage, viewLeft, viewSize } from './layout.js';
 
-const BUILD = '3.62.0';
+const BUILD = '3.63.0';
+window.NR_BUILD = BUILD;
 
 const params = new URLSearchParams(location.search);
 const SAFE = params.get('safe') === '1';

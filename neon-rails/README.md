@@ -43,6 +43,10 @@ The track runs through seven districts, each with its own buildings, ground, pro
 **Rooftop Line** (an elevated viaduct over the rooftops), **Frost Line** (snowfall, pines) and **Sunset Boardwalk** (open sea, palms).
 A full day–night cycle runs as you go, with clouds, sunsets, stars and lit windows.
 
+### New in 3.63
+
+- **Settings → Sound always shows the music check and the version number**, for example "Music check: no cut-outs this session · version 3.63.0". Before the music has started it says so. You can now always see which version is installed.
+
 ### New in 3.62
 
 - **Music that tunes itself to the phone.** When the music check sees a dropout, the player keeps more music ready from then on:

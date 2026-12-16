@@ -1,6 +1,15 @@
 # Neon Rails: overdracht voor een nieuwe chat
 
-Stand: build **3.62.0**, commit `b4927c8` (de overdrachtscommit volgt daarna) op branch `claude/subway-surfers-android-apk-zosngg`.
+Stand: build **3.63.0** op branch `claude/subway-surfers-android-apk-zosngg` (GitHub: `ThymenT/Programming`). Pushen werkt sinds 16 dec. De branch begint met één schone commit (de stand van 3.62 zonder APK); de oude geschiedenis staat niet op GitHub.
+
+## Eerst doen in een nieuwe chat
+
+1. **Keystore terugzetten.** De gebruiker uploadt `neonrails-release.keystore` (2,6 KB). Zet hem op `neon-rails/android/neonrails-release.keystore`. Wachtwoord en alias zijn allebei `neonrails`; dat zijn de standaardwaarden in `build.sh`.
+   - Zonder deze keystore maakt `build.sh` stilletjes een nieuwe aan. De APK kan dan niet als update over de geïnstalleerde app heen, en de gebruiker verliest zijn voortgang als hij de app verwijdert.
+   - Commit de keystore nooit.
+2. **Android-SDK installeren** (zit niet in een nieuwe container): draai `bash neon-rails/tools/setup-android-sdk.sh`. Duurt ongeveer 20 s en is getest. Het script installeert build-tools 36.0.0 en platform android-36 in `/opt/android-sdk`. Java 21 en node zitten al in de standaardomgeving.
+3. **Node-modules installeren:** draai `cd neon-rails/web && npm install`. esbuild staat in `package.json`.
+4. **Bouwen:** draai `cd neon-rails && ./build.sh` om te controleren dat alles bouwt.
 
 ## Werkafspraken
 
@@ -12,7 +21,7 @@ Stand: build **3.62.0**, commit `b4927c8` (de overdrachtscommit volgt daarna) op
   4. Stage alles: `git add -A neon-rails`.
   5. Haal de keystore en de cache er weer uit: `git reset -q neon-rails/android/neonrails-release.keystore neon-rails/tools/sculpt/__pycache__`.
   6. Commit met de standaard trailers (Co-Authored-By / Claude-Session).
-  7. Push naar `origin`. Dat geeft steeds 403, omdat de GitHub-koppeling ontbreekt; de commit staat dan alleen lokaal.
+  7. Push: `git push -u origin claude/subway-surfers-android-apk-zosngg`. `dist/` staat in `.gitignore`; de APK gaat nooit mee, want GitHub weigert bestanden boven de 100 MB.
   8. Stuur de APK naar de gebruiker als bijlage.
   9. Draai de testreeks (zie hieronder).
 - **Nooit committen:** `android/neonrails-release.keystore` en `tools/sculpt/__pycache__`.
@@ -48,7 +57,8 @@ Stand: build **3.62.0**, commit `b4927c8` (de overdrachtscommit volgt daarna) op
   - Stille dips in de opnames zijn met een beat-synchrone echo gevuld (opener rond 10,6 s; Rush Mode rond 61,5 s en 103 s). De timing is tot op de sample geverifieerd.
   - Een uitvalmeter in de game met zelfbijsturende buffer.
 - **Getest:** alleen in headless desktop-Chromium (geen gaten bij 1× en 6× CPU-throttle). **Niet bevestigd op een echte telefoon.**
-- **Open:** de gebruiker moet na een paar runs de regel *Instellingen → Sound → "Music check"* doorgeven. Die toont het aantal uitvallen, de langste, het nummer en de seconde van de laatste, en de bufferstand.
+- **Open:** de gebruiker moet na een paar runs de regel *Instellingen → Sound → "Music check"* doorgeven. Vanaf 3.63 staat die regel er altijd, met het versienummer erachter. Hij toont het aantal uitvallen, de langste, het nummer en de seconde van de laatste, en de bufferstand.
+  - Op een screenshot van 16 dec ontbrak de regel. Waarschijnlijk stond er toen nog een versie van vóór 3.60 op de telefoon.
 
 ## Recente versies (details in README)
 
@@ -60,6 +70,7 @@ Stand: build **3.62.0**, commit `b4927c8` (de overdrachtscommit volgt daarna) op
 | 3.59 | Echo in de stille dips van de opnames; HUD-fixes (PULSE-balk duwde de muntenteller weg, bliksem-icoon over "READY") |
 | 3.60–3.61 | Uitvalmeter (telt pas na het eerste geluid van een nummer) |
 | 3.62 | Buffer stuurt zichzelf bij na een uitval |
+| 3.63 | "Music check" altijd zichtbaar, met versienummer |
 
 ## Testen (`tools/tests/`)
 

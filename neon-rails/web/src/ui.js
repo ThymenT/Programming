@@ -1657,11 +1657,12 @@ export class UI {
 
   // the dropout meter's tally for this session (see Audio.meterTick)
   musicCheck() {
-    const D = this.game.audio && this.game.audio.dropouts;
-    if (!D) return '';
-    const txt = D.n ? `Music check: ${D.n} dropout${D.n > 1 ? 's' : ''} this session (longest ${D.longest} ms${D.last ? `, last in ${D.last.song} at ${D.last.at} s` : ''})` : 'Music check: no dropouts this session';
-    const st = this.game.audio.tracks && this.game.audio.tracks.store;
-    return `<div class="hint note" id="musicCheck">${txt}${st && st.ahead > 1 ? ` · buffer ×${st.ahead}` : ''}</div>`;
+    const A = this.game.audio, D = A && A.dropouts;
+    const st = A && A.tracks && A.tracks.store;
+    const txt = !D ? 'Music check: starts when the music plays'
+      : D.n ? `Music check: ${D.n} cut-out${D.n > 1 ? 's' : ''} this session (longest ${D.longest} ms${D.last ? `, last in ${D.last.song} at ${D.last.at} s` : ''})`
+      : 'Music check: no cut-outs this session';
+    return `<div class="hint note" id="musicCheck">${txt}${st && st.ahead > 1 ? ` · buffer ×${st.ahead}` : ''} · version ${window.NR_BUILD || '?'}</div>`;
   }
 
   renderSettings() { this.keepScroll('setBody', () => this._renderSettings()); }
