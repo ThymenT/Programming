@@ -2,6 +2,8 @@
 
 Stand: build **3.63.0** op branch `claude/subway-surfers-android-apk-zosngg` (GitHub: `ThymenT/Programming`). Pushen werkt sinds 16 dec. De branch begint met één schone commit (de stand van 3.62 zonder APK); de oude geschiedenis staat niet op GitHub.
 
+**Koers voor de komende tijd: zie `PLAN.md`** (het grote plan voor 4.0 "Last Mile": verhaal, voortgang, opruimen, nieuwe look en renners, met fasering). Werk volgens de fases daarin; de beslispunten in hoofdstuk 12 moet de gebruiker eerst beantwoorden.
+
 ## Eerst doen in een nieuwe chat
 
 1. **Keystore terugzetten.** De gebruiker uploadt `neonrails-release.keystore` (2,6 KB). Zet hem op `neon-rails/android/neonrails-release.keystore`. Wachtwoord en alias zijn allebei `neonrails`; dat zijn de standaardwaarden in `build.sh`.
@@ -21,7 +23,7 @@ Stand: build **3.63.0** op branch `claude/subway-surfers-android-apk-zosngg` (Gi
   4. Stage alles: `git add -A neon-rails`.
   5. Haal de keystore en de cache er weer uit: `git reset -q neon-rails/android/neonrails-release.keystore neon-rails/tools/sculpt/__pycache__`.
   6. Commit met de standaard trailers (Co-Authored-By / Claude-Session).
-  7. Push: `git push -u origin claude/subway-surfers-android-apk-zosngg`. `dist/` staat in `.gitignore`; de APK gaat nooit mee, want GitHub weigert bestanden boven de 100 MB.
+  7. Push: `git push -u origin <de branch van deze chat>` (16 dec: `claude/focused-hopper-v0g14k`). `dist/` staat in `.gitignore`; de APK gaat nooit mee, want GitHub weigert bestanden boven de 100 MB.
   8. Stuur de APK naar de gebruiker als bijlage.
   9. Draai de testreeks (zie hieronder).
 - **Nooit committen:** `android/neonrails-release.keystore` en `tools/sculpt/__pycache__`.
