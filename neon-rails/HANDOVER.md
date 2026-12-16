@@ -2,7 +2,7 @@
 
 Stand: build **3.63.0** op branch `claude/subway-surfers-android-apk-zosngg` (GitHub: `ThymenT/Programming`). Pushen werkt sinds 16 dec. De branch begint met één schone commit (de stand van 3.62 zonder APK); de oude geschiedenis staat niet op GitHub.
 
-**Koers voor de komende tijd: zie `PLAN.md`** (het grote plan voor 4.0 "Last Mile": verhaal, voortgang, opruimen, nieuwe look en renners, met fasering). Werk volgens de fases daarin; de beslispunten in hoofdstuk 12 moet de gebruiker eerst beantwoorden.
+**Koers voor de komende tijd: zie `PLAN.md`** (het grote plan voor 4.0 "Last Mile": verhaal, voortgang, opruimen, nieuwe look en renners, met fasering). Werk volgens de fases daarin; de open beslispunten staan in hoofdstuk 22; de besluiten tot nu toe bovenaan het plan.
 
 ## Eerst doen in een nieuwe chat
 
