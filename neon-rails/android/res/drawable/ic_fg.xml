@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- horizon glow -->
+    <path android:fillColor="#55FF4DF0" android:pathData="M24,44 L84,44 L84,48 L24,48 Z"/>
+    <!-- sleepers -->
+    <path android:fillColor="#FF8A6A4F" android:pathData="M33,80 L75,80 L76,84 L32,84 Z"/>
+    <path android:fillColor="#FF8A6A4F" android:pathData="M37,69 L71,69 L72,72 L36,72 Z"/>
+    <path android:fillColor="#FF8A6A4F" android:pathData="M41,60 L67,60 L67.6,62.5 L40.4,62.5 Z"/>
+    <path android:fillColor="#FF8A6A4F" android:pathData="M44,53 L64,53 L64.4,55 L43.6,55 Z"/>
+    <!-- rails converging to the horizon -->
+    <path android:strokeColor="#FF3FF6FF" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M37,88 L50,46"/>
+    <path android:strokeColor="#FF3FF6FF" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M71,88 L58,46"/>
+    <!-- coin -->
+    <path android:fillColor="#FFFFC928" android:pathData="M54,22 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"/>
+    <path android:fillColor="#FFFFF0A0" android:pathData="M54,22 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0"/>
+    <!-- speed streaks -->
+    <path android:strokeColor="#FFFF4DF0" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M27,30 L37,30"/>
+    <path android:strokeColor="#FFFF4DF0" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M71,30 L81,30"/>
+    <path android:strokeColor="#FFFF4DF0" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M30,36 L36,36"/>
+    <path android:strokeColor="#FFFF4DF0" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M72,36 L78,36"/>
+</vector>

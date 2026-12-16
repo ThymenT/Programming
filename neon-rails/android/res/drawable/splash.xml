@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cold launch: the key art from the very first frame instead of a black screen -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#05060f" /></item>
+    <item><bitmap android:src="@drawable/splash_art" android:gravity="center" /></item>
+</layer-list>

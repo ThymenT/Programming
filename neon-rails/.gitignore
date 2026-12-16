@@ -1,0 +1,7 @@
+build/
+web/build/
+web/node_modules/
+*.keystore
+*.idsig
+__pycache__/
+dist/

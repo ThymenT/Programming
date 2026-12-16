@@ -1,0 +1,219 @@
+{
+ "note": "Recorded soundtrack (instrumental). Measured from the files: bpm and beat_offset_secs (beat grid, for the FLOW lights), downbeat and bar (bar grid, for beat-matched mixing), cues (starts of loud 8-bar phrases, where a song comes in), drops (loud phrases right after a quieter one, where a run starts), key/tonic (0 = C; the transition riser and impact play in it), gain (trim to -13 LUFS). loop_start/loop_end: the songs loop over their loud middle, on phrase lines, so the fade-out and silence at the end and the quiet intro never play mid-run (a one-shot song hands over at loop_end). level: the whole soundtrack against the effects. aliases: slots without their own song borrow another's. opener (loop: false): about one run in three opens with it from the top until the first district change.",
+ "tracks": [
+  {
+   "slot": "menu",
+   "filename": "menu_midnight_view_from_balcony.mp3",
+   "title": "Midnight View From Balcony",
+   "bpm": 96.1,
+   "beat_offset_secs": 0.0,
+   "crossfade_in_secs": 0.7,
+   "crossfade_out_secs": 0.9,
+   "gain": 0.989,
+   "downbeat": 0.0,
+   "bar": 2.4974,
+   "cues": [
+    19.979,
+    39.958,
+    59.938,
+    79.917,
+    99.896,
+    119.875
+   ],
+   "drops": [
+    19.979
+   ],
+   "key": "D minor",
+   "tonic": 2,
+   "loop_start": 19.979,
+   "loop_end": 159.834
+  },
+  {
+   "slot": "core_day",
+   "filename": "core_day_above_the_chrome_skyline.mp3",
+   "title": "Above the Chrome Skyline",
+   "bpm": 174,
+   "beat_offset_secs": 0.002,
+   "crossfade_in_secs": 0.65,
+   "crossfade_out_secs": 0.75,
+   "gain": 0.851,
+   "downbeat": 0.002,
+   "bar": 1.3793,
+   "cues": [
+    33.105,
+    44.14,
+    55.174,
+    66.209,
+    77.243,
+    88.278,
+    121.381,
+    132.416,
+    143.45,
+    154.485
+   ],
+   "drops": [],
+   "key": "D major",
+   "tonic": 2,
+   "loop_start": 33.105,
+   "loop_end": 165.518
+  },
+  {
+   "slot": "night_neon",
+   "filename": "night_neon_nightbound_velocity.mp3",
+   "title": "Nightbound Velocity",
+   "bpm": 174,
+   "beat_offset_secs": 0.341,
+   "crossfade_in_secs": 0.65,
+   "crossfade_out_secs": 0.75,
+   "gain": 0.977,
+   "downbeat": 1.375,
+   "bar": 1.3793,
+   "cues": [
+    23.444,
+    34.479,
+    45.513,
+    56.548,
+    67.582,
+    78.617,
+    89.651,
+    111.72,
+    122.755,
+    144.824,
+    155.858
+   ],
+   "drops": [
+    23.444
+   ],
+   "key": "D major",
+   "tonic": 2,
+   "loop_start": 23.444,
+   "loop_end": 166.891
+  },
+  {
+   "slot": "industrial",
+   "filename": "industrial_teeth_of_the_machine.mp3",
+   "title": "Teeth of the Machine",
+   "bpm": 174,
+   "beat_offset_secs": 0.337,
+   "crossfade_in_secs": 0.65,
+   "crossfade_out_secs": 0.75,
+   "gain": 1.072,
+   "downbeat": 1.371,
+   "bar": 1.3793,
+   "cues": [
+    23.44,
+    34.475,
+    56.544,
+    67.578,
+    78.613,
+    89.647,
+    100.682,
+    111.716,
+    122.751,
+    133.785,
+    144.82
+   ],
+   "drops": [
+    23.44,
+    56.544
+   ],
+   "key": "A major",
+   "tonic": 9,
+   "loop_start": 23.44,
+   "loop_end": 166.887
+  },
+  {
+   "slot": "warden_boss",
+   "filename": "warden_boss_terminal_override.mp3",
+   "title": "Terminal Override",
+   "bpm": 174,
+   "beat_offset_secs": 0.342,
+   "crossfade_in_secs": 0.65,
+   "crossfade_out_secs": 0.5,
+   "gain": 0.989,
+   "downbeat": 1.376,
+   "bar": 1.3793,
+   "cues": [
+    23.445,
+    34.48,
+    45.514,
+    56.549,
+    89.652,
+    100.687,
+    111.721,
+    144.825,
+    155.859
+   ],
+   "drops": [
+    23.445,
+    89.652
+   ],
+   "key": "A minor",
+   "tonic": 9,
+   "loop_start": 23.445,
+   "loop_end": 166.892
+  },
+  {
+   "slot": "rush_mode",
+   "filename": "rush_mode_terminal_overload.mp3",
+   "title": "Terminal Overload",
+   "bpm": 174,
+   "beat_offset_secs": 0.339,
+   "crossfade_in_secs": 0.6,
+   "crossfade_out_secs": 0.65,
+   "gain": 0.989,
+   "downbeat": 0.684,
+   "bar": 1.3793,
+   "cues": [
+    33.787,
+    66.891
+   ],
+   "drops": [
+    66.891
+   ],
+   "key": "D major",
+   "tonic": 2,
+   "loop_start": 33.787,
+   "loop_end": 166.2
+  },
+  {
+   "slot": "opener",
+   "filename": "opener_electric_rain.mp3",
+   "title": "Electric Rain",
+   "bpm": 174,
+   "beat_offset_secs": 0.006,
+   "crossfade_in_secs": 0.65,
+   "crossfade_out_secs": 0.9,
+   "gain": 0.891,
+   "loop": false,
+   "downbeat": 0.351,
+   "bar": 1.3793,
+   "cues": [
+    11.385,
+    22.42,
+    44.489,
+    77.592,
+    88.627,
+    99.661,
+    110.696,
+    121.73,
+    132.765,
+    143.799
+   ],
+   "drops": [
+    11.385,
+    77.592
+   ],
+   "key": "G minor",
+   "tonic": 7,
+   "loop_start": 11.385,
+   "loop_end": 176.901,
+   "start": 0.085
+  }
+ ],
+ "aliases": {
+  "coastal_sky": "core_day",
+  "glitch_mode": "rush_mode"
+ },
+ "level": 0.7
+}
