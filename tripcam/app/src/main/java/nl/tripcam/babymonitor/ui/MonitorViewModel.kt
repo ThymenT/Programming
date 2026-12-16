@@ -17,6 +17,7 @@ import nl.tripcam.babymonitor.TripCamApp
 import nl.tripcam.babymonitor.config.CameraConfig
 import nl.tripcam.babymonitor.onvif.PtzPreset
 import nl.tripcam.babymonitor.onvif.OnvifPtzClient
+import nl.tripcam.babymonitor.onvif.StreamDiscovery
 import nl.tripcam.babymonitor.talk.RtspBackchannelClient
 
 enum class Screen { SETUP, MONITOR, SETTINGS, QR_SHARE, QR_SCAN, DEBUG }
@@ -68,23 +69,33 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         screen = if (store.config.value == null) Screen.SETUP else Screen.MONITOR
     }
 
-    /** Checks ONVIF and RTSP reachability + credentials. Returns a human readable report. */
-    suspend fun testConnection(c: CameraConfig): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        val onvif = runCatching { OnvifPtzClient(c).let { it.ping() } }.getOrDefault(false)
-        val rtsp = runCatching { RtspBackchannelClient(c).checkStream(c.subPath) }
-        val rtspText = rtsp.fold(
-            onSuccess = { code ->
-                when (code) {
-                    200 -> "RTSP-stream: OK ✓"
-                    401 -> "RTSP-stream: wachtwoord onjuist ✗"
-                    404 -> "RTSP-stream: pad '${c.subPath}' niet gevonden ✗"
-                    else -> "RTSP-stream: antwoord $code"
-                }
-            },
-            onFailure = { "RTSP-stream: niet bereikbaar op ${c.host}:${c.rtspPort} ✗" }
-        )
+    data class TestReport(val ok: Boolean, val text: String, val fixed: CameraConfig? = null)
+
+    /**
+     * Checks ONVIF and RTSP reachability + credentials. If the stream path is wrong,
+     * looks up the right one (ONVIF GetStreamUri, then known paths) and returns it in [TestReport.fixed].
+     */
+    suspend fun testConnection(c: CameraConfig): TestReport = withContext(Dispatchers.IO) {
+        val onvif = runCatching { OnvifPtzClient(c).ping() }.getOrDefault(false)
         val onvifText = if (onvif) "ONVIF (PTZ): bereikbaar ✓" else "ONVIF (PTZ): niet bereikbaar op poort ${c.onvifPort}"
-        (rtsp.getOrNull() == 200) to "$rtspText\n$onvifText"
+        val code = runCatching { RtspBackchannelClient(c).checkStream(c.subPath) }
+        val rtspCode = code.getOrNull()
+        if (rtspCode == 200) return@withContext TestReport(true, "RTSP-stream: OK ✓\n$onvifText")
+        if (rtspCode == 401) return@withContext TestReport(false, "RTSP-stream: wachtwoord onjuist ✗\n$onvifText")
+        if (rtspCode == null) {
+            return@withContext TestReport(false, "RTSP-stream: niet bereikbaar op ${c.host}:${c.rtspPort} ✗\n$onvifText")
+        }
+        // Reachable and logged in, but the path is not accepted (404/454/...): find the right one.
+        val found = StreamDiscovery.discover(c, includeOnvif = onvif)
+        if (found != null) {
+            val f = found.config
+            TestReport(true, "Streampad '${c.subPath}' werkt niet (code $rtspCode).\n" +
+                "Juiste stream gevonden via ${found.source}: SD '${f.subPath}', HD '${f.mainPath}' ✓\n" +
+                "Ingevuld — tik op Opslaan.\n$onvifText", fixed = f)
+        } else {
+            TestReport(false, "RTSP-stream: pad '${c.subPath}' niet gevonden (code $rtspCode) ✗\n" +
+                "Ook automatisch zoeken vond geen stream. Controleer of RTSP aan staat in de Arenti-app.\n$onvifText")
+        }
     }
 
     // ---------------------------------------------------------------- PTZ

@@ -12,8 +12,8 @@ data class CameraConfig(
     val onvifPort: Int = 8000,
     val username: String = "admin",
     val password: String = "",
-    val mainPath: String = "101",
-    val subPath: String = "102",
+    val mainPath: String = DEFAULT_MAIN_PATH,
+    val subPath: String = DEFAULT_SUB_PATH,
     val transport: RtspTransport = RtspTransport.TCP,
 ) {
     fun rtspUrl(quality: StreamQuality, withCredentials: Boolean = true): String {
@@ -30,6 +30,8 @@ data class CameraConfig(
 
     companion object {
         const val DEFAULT_HOST = "192.168.178.159"
+        const val DEFAULT_MAIN_PATH = "Streaming/Channels/101"
+        const val DEFAULT_SUB_PATH = "Streaming/Channels/102"
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
     }
 }

@@ -68,7 +68,7 @@ fun SettingsScreen(vm: MonitorViewModel) {
             Section("Camera") {
                 CameraForm(draft) { draft = it }
                 Spacer(Modifier.height(8.dp))
-                ConnectionTester(vm, draft)
+                ConnectionTester(vm, draft) { draft = it }
                 Button(onClick = { vm.saveConfig(draft) }, enabled = draft.isComplete() && draft != cfg, modifier = Modifier.fillMaxWidth()) {
                     Text("Opslaan en opnieuw verbinden")
                 }

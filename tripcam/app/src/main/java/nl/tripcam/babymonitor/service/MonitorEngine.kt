@@ -48,6 +48,7 @@ import nl.tripcam.babymonitor.monitor.FailSafeMonitor
 import nl.tripcam.babymonitor.monitor.LinkState
 import nl.tripcam.babymonitor.monitor.VoxEngine
 import nl.tripcam.babymonitor.onvif.OnvifPtzClient
+import nl.tripcam.babymonitor.onvif.StreamDiscovery
 import nl.tripcam.babymonitor.sound.SoothingSoundEngine
 import nl.tripcam.babymonitor.talk.RtspBackchannelClient
 import nl.tripcam.babymonitor.talk.TalkController
@@ -197,6 +198,7 @@ class MonitorEngine(private val context: Context, val store: SecureConfigStore) 
                 reconnectAttempt = 0, alarm = false, alarmSilenced = false, simulatedOutage = false)
         }
         failSafe.start(SystemClock.elapsedRealtime())
+        pathDiscoveryTried = false
         vox.reset()
         backoff.reset()
         ContextCompat.startForegroundService(context, BabyMonitorService.startIntent(context))
@@ -226,6 +228,7 @@ class MonitorEngine(private val context: Context, val store: SecureConfigStore) 
     /** Re-reads config/demo mode and restarts if running. */
     fun restart() {
         onvifClient = null
+        pathDiscoveryTried = false
         probedBackchannel = false
         if (_state.value.running) { stop(); start() }
     }
@@ -259,7 +262,7 @@ class MonitorEngine(private val context: Context, val store: SecureConfigStore) 
         p.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 _state.update { it.copy(lastError = describe(error)) }
-                scheduleReconnect()
+                if (isWrongPath(error) && !pathDiscoveryTried) discoverPathThenReconnect() else scheduleReconnect()
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -291,11 +294,40 @@ class MonitorEngine(private val context: Context, val store: SecureConfigStore) 
         levelProcessor = null
     }
 
+    private var pathDiscoveryTried = false
+
+    private fun isWrongPath(e: PlaybackException): Boolean {
+        val msg = generateSequence(e as Throwable) { it.cause }.mapNotNull { it.message }.joinToString(" ")
+        return Regex("\\b(404|454)\\b").containsMatchIn(msg)
+    }
+
+    /** The camera rejects the stream path: look up the right one, save it and reconnect. */
+    private fun discoverPathThenReconnect() {
+        pathDiscoveryTried = true
+        val cfg = store.config.value ?: return scheduleReconnect()
+        releasePlayer()
+        _state.update { it.copy(link = LinkState.RECONNECTING, lastError = "Streamadres zoeken…") }
+        reconnectJob = scope.launch {
+            val found = StreamDiscovery.discover(cfg)
+            if (found != null && found.config != cfg) {
+                store.saveConfig(found.config)
+                _messages.tryEmit("Juiste streamadres gevonden (${found.source}): ${found.config.subPath}")
+                _state.update { it.copy(lastError = null) }
+                connect()
+            } else {
+                _state.update { it.copy(lastError = "De camera kent het streampad '${cfg.subPath}' niet. Controleer of RTSP aan staat in de Arenti-app.") }
+                reconnectJob = null
+                scheduleReconnect()
+            }
+        }
+    }
+
     private fun describe(e: PlaybackException): String {
         val root = generateSequence(e as Throwable) { it.cause }.last()
         val msg = root.message ?: e.errorCodeName
         return when {
             msg.contains("401") || msg.contains("Unauthorized", true) -> "Inloggen bij de camera mislukt (controleer wachtwoord)"
+            isWrongPath(e) -> "Camera kent dit streampad niet (${msg.trim()})"
             e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "Camera niet bereikbaar op het netwerk"
             e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Time-out bij verbinden met de camera"
             else -> msg

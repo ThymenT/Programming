@@ -106,7 +106,8 @@ fun linkColor(s: MonitorState): Color = when {
 }
 
 fun linkText(s: MonitorState, subPath: String, mainPath: String): String {
-    val q = if (s.quality == StreamQuality.HD) "$mainPath HD" else "$subPath SD"
+    fun short(p: String) = p.substringBefore('?').trimEnd('/').substringAfterLast('/').ifEmpty { p }
+    val q = if (s.quality == StreamQuality.HD) "${short(mainPath)} HD" else "${short(subPath)} SD"
     return when {
         s.simulatedOutage -> "Gesimuleerde uitval"
         s.link == LinkState.LIVE && s.demo -> "Demo • ${s.fps.toInt()} fps"

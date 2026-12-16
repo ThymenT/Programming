@@ -24,7 +24,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /** A tiny fake ONVIF camera speaking RTSP with Digest auth and an audio backchannel. */
-private class FakeRtspCamera(private val withBackchannel: Boolean) : AutoCloseable {
+private class FakeRtspCamera(
+    private val withBackchannel: Boolean,
+    private val validPaths: Set<String>? = null,
+) : AutoCloseable {
     val server = ServerSocket(0)
     val port get() = server.localPort
     val methods = CopyOnWriteArrayList<String>()
@@ -34,7 +37,15 @@ private class FakeRtspCamera(private val withBackchannel: Boolean) : AutoCloseab
 
     init {
         thread(isDaemon = true) {
-            val s = server.accept()
+            while (!server.isClosed) {
+                val sock = try { server.accept() } catch (_: Exception) { break }
+                thread(isDaemon = true) { serve(sock) }
+            }
+        }
+    }
+
+    private fun serve(s: java.net.Socket) {
+        run {
             val inp = DataInputStream(s.getInputStream().buffered())
             val out = s.getOutputStream()
             try {
@@ -60,6 +71,11 @@ private class FakeRtspCamera(private val withBackchannel: Boolean) : AutoCloseab
                     val auth = headers["authorization"]
                     if (auth == null || !validDigest(auth, method, uri)) {
                         out.write("RTSP/1.0 401 Unauthorized\r\nCSeq: $cseq\r\nWWW-Authenticate: Basic realm=\"cam\"\r\nWWW-Authenticate: Digest realm=\"cam\", nonce=\"$nonce\"\r\n\r\n".toByteArray())
+                        continue
+                    }
+                    val path = java.net.URI(uri).path.trimStart('/')
+                    if (method == "DESCRIBE" && validPaths != null && path !in validPaths) {
+                        out.write("RTSP/1.0 454 Session Not Found\r\nCSeq: $cseq\r\n\r\n".toByteArray()); out.flush()
                         continue
                     }
                     when (method) {
@@ -146,6 +162,22 @@ class FakeRtspCameraTest {
         }
     }
 
+    @Test fun discoveryFindsArentiStylePathAfter454() = kotlinx.coroutines.runBlocking {
+        FakeRtspCamera(false, validPaths = setOf("Streaming/Channels/101", "Streaming/Channels/102")).use { cam ->
+            val old = cfg(cam.port).copy(subPath = "102", mainPath = "101")
+            assertEquals(454, RtspBackchannelClient(old).checkStream("102"))
+            val r = nl.tripcam.babymonitor.onvif.StreamDiscovery.discover(old, includeOnvif = false)!!
+            assertEquals("Streaming/Channels/102", r.config.subPath)
+            assertEquals("Streaming/Channels/101", r.config.mainPath)
+        }
+    }
+
+    @Test fun discoveryGivesUpCleanly() = kotlinx.coroutines.runBlocking {
+        FakeRtspCamera(false, validPaths = setOf("nothing/here")).use { cam ->
+            assertEquals(null, nl.tripcam.babymonitor.onvif.StreamDiscovery.discover(cfg(cam.port), includeOnvif = false))
+        }
+    }
+
     @Test fun streamCheckUsesDigestAuth() {
         FakeRtspCamera(withBackchannel = false).use { cam ->
             assertEquals(200, RtspBackchannelClient(cfg(cam.port)).checkStream("102"))
@@ -172,6 +204,7 @@ class FakeOnvifTest {
                 op == "GetCapabilities" -> "<s:Envelope><s:Body><tt:Media><tt:XAddr>http://10.9.9.9:80/onvif/media</tt:XAddr></tt:Media><tt:PTZ><tt:XAddr>http://10.9.9.9:80/onvif/ptz</tt:XAddr></tt:PTZ></s:Body></s:Envelope>"
                 op == "GetProfiles" -> "<s:Envelope><s:Body><trt:Profiles token=\"PROF_000\"/></s:Body></s:Envelope>"
                 op == "GetPresets" -> "<s:Envelope><s:Body><tptz:Preset token=\"1\"><tt:Name>Bedje</tt:Name></tptz:Preset></s:Body></s:Envelope>"
+                op == "GetStreamUri" -> "<s:Envelope><s:Body><trt:MediaUri><tt:Uri>rtsp://10.9.9.9:8554/Streaming/Channels/102?a=1&amp;b=2</tt:Uri></trt:MediaUri></s:Body></s:Envelope>"
                 op == "SetPreset" -> "<s:Envelope><s:Body><tptz:PresetToken>2</tptz:PresetToken></s:Body></s:Envelope>"
                 else -> "<s:Envelope><s:Body/></s:Envelope>"
             }
@@ -185,12 +218,13 @@ class FakeOnvifTest {
             client.stop()
             assertEquals("Bedje", client.presets().single().name)
             assertEquals("2", client.setPreset("Raam"))
+            assertEquals("rtsp://10.9.9.9:8554/Streaming/Channels/102?a=1&b=2", client.streamUris().single().uri)
             // service addresses were re-pointed at the configured host:port
             assertEquals(
                 listOf(
                     "/onvif/device_service GetSystemDateAndTime", "/onvif/device_service GetCapabilities",
                     "/onvif/media GetProfiles", "/onvif/ptz ContinuousMove", "/onvif/ptz Stop",
-                    "/onvif/ptz GetPresets", "/onvif/ptz SetPreset",
+                    "/onvif/ptz GetPresets", "/onvif/ptz SetPreset", "/onvif/media GetStreamUri",
                 ), calls
             )
             // wrong password -> readable error

@@ -101,18 +101,26 @@ fun CameraForm(draft: CameraConfig, onDraft: (CameraConfig) -> Unit) {
 }
 
 @Composable
-fun ConnectionTester(vm: MonitorViewModel, draft: CameraConfig) {
+fun ConnectionTester(vm: MonitorViewModel, draft: CameraConfig, onFixed: (CameraConfig) -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var report by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var report by remember { mutableStateOf<MonitorViewModel.TestReport?>(null) }
     OutlinedButton(
-        onClick = { busy = true; report = null; scope.launch { report = vm.testConnection(draft); busy = false } },
+        onClick = {
+            busy = true; report = null
+            scope.launch {
+                val r = vm.testConnection(draft)
+                r.fixed?.let(onFixed)
+                report = r; busy = false
+            }
+        },
         enabled = !busy && draft.isComplete(), modifier = Modifier.fillMaxWidth(),
     ) {
         if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
         Text(if (busy) "Testen…" else "Test verbinding")
     }
-    report?.let { (ok, text) ->
+    report?.let { r ->
+        val ok = r.ok; val text = r.text
         Text(text, color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
     }
@@ -138,7 +146,7 @@ fun SetupScreen(vm: MonitorViewModel) {
                 Text("Camera", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
                 CameraForm(draft) { draft = it }
                 Spacer(Modifier.height(12.dp))
-                ConnectionTester(vm, draft)
+                ConnectionTester(vm, draft) { draft = it }
             }
         }
         Spacer(Modifier.height(16.dp))

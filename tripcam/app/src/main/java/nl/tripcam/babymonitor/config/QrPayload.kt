@@ -48,8 +48,8 @@ object QrPayload {
             onvifPort = map["o"]?.toIntOrNull() ?: return null,
             username = map["u"] ?: "",
             password = map["p"] ?: "",
-            mainPath = map["m"] ?: "101",
-            subPath = map["s"] ?: "102",
+            mainPath = map["m"] ?: CameraConfig.DEFAULT_MAIN_PATH,
+            subPath = map["s"] ?: CameraConfig.DEFAULT_SUB_PATH,
             transport = runCatching { RtspTransport.valueOf(map["t"] ?: "TCP") }.getOrDefault(RtspTransport.TCP),
         )
     }

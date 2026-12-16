@@ -40,8 +40,8 @@ class QrPayloadTest {
 
     @Test fun rtspUrlEscapesCredentials() {
         val c = CameraConfig(password = "a@b:c d")
-        assertEquals("rtsp://admin:a%40b%3Ac%20d@192.168.178.159:8554/102", c.rtspUrl(StreamQuality.SD))
-        assertEquals("rtsp://192.168.178.159:8554/101", c.rtspUrl(StreamQuality.HD, withCredentials = false))
+        assertEquals("rtsp://admin:a%40b%3Ac%20d@192.168.178.159:8554/Streaming/Channels/102", c.rtspUrl(StreamQuality.SD))
+        assertEquals("rtsp://192.168.178.159:8554/Streaming/Channels/101", c.rtspUrl(StreamQuality.HD, withCredentials = false))
     }
 }
 
@@ -106,6 +106,28 @@ class SoapTest {
     @Test fun presets() {
         val xml = """<tptz:GetPresetsResponse><tptz:Preset token="1"><tt:Name>Bedje</tt:Name><tt:PTZPosition/></tptz:Preset><tptz:Preset token="2"><tt:Name></tt:Name></tptz:Preset><tptz:Preset token="3"/></tptz:GetPresetsResponse>"""
         assertEquals(listOf(PtzPreset("1", "Bedje"), PtzPreset("2", "Preset 2"), PtzPreset("3", "Preset 3")), Soap.presets(xml))
+    }
+
+    @Test fun streamUriAndProfileResolution() {
+        val uri = "<trt:GetStreamUriResponse><trt:MediaUri><tt:Uri>rtsp://192.168.178.159:8554/Streaming/Channels/102?transportmode=unicast&amp;profile=Profile_2</tt:Uri></trt:MediaUri></trt:GetStreamUriResponse>"
+        val u = Soap.streamUri(uri)!!
+        assertEquals("rtsp://192.168.178.159:8554/Streaming/Channels/102?transportmode=unicast&profile=Profile_2", u)
+        assertEquals("Streaming/Channels/102?transportmode=unicast&profile=Profile_2", nl.tripcam.babymonitor.onvif.StreamDiscovery.pathOf(u))
+        assertEquals(8554, nl.tripcam.babymonitor.onvif.StreamDiscovery.portOf(u))
+        val profiles = """<trt:GetProfilesResponse>
+            <trt:Profiles token="Profile_1" fixed="true"><tt:Name>main</tt:Name><tt:VideoEncoderConfiguration><tt:Resolution><tt:Width>2304</tt:Width><tt:Height>1296</tt:Height></tt:Resolution></tt:VideoEncoderConfiguration></trt:Profiles>
+            <trt:Profiles token="Profile_2"><tt:VideoEncoderConfiguration><tt:Resolution><tt:Width>640</tt:Width><tt:Height>360</tt:Height></tt:Resolution></tt:VideoEncoderConfiguration></trt:Profiles>
+            </trt:GetProfilesResponse>"""
+        val mp = Soap.mediaProfiles(profiles)
+        assertEquals(listOf(
+            nl.tripcam.babymonitor.onvif.MediaProfile("Profile_1", 2304, 1296),
+            nl.tripcam.babymonitor.onvif.MediaProfile("Profile_2", 640, 360)), mp)
+        val streams = listOf(
+            nl.tripcam.babymonitor.onvif.StreamInfo(mp[1], "rtsp://h:8554/Streaming/Channels/102"),
+            nl.tripcam.babymonitor.onvif.StreamInfo(mp[0], "rtsp://h:8554/Streaming/Channels/101"))
+        val c = nl.tripcam.babymonitor.onvif.StreamDiscovery.fromOnvif(CameraConfig(mainPath = "x", subPath = "y"), streams)!!
+        assertEquals("Streaming/Channels/101", c.mainPath)
+        assertEquals("Streaming/Channels/102", c.subPath)
     }
 
     @Test fun systemTime() {

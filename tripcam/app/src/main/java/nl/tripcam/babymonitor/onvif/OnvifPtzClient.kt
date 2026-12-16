@@ -11,6 +11,12 @@ import java.util.TimeZone
 
 data class PtzPreset(val token: String, val name: String)
 
+/** A media profile with its resolution (0 if unknown). */
+data class MediaProfile(val token: String, val width: Int, val height: Int)
+
+/** RTSP stream address reported by the camera for one profile. */
+data class StreamInfo(val profile: MediaProfile, val uri: String)
+
 class OnvifException(msg: String) : IOException(msg)
 
 /**
@@ -39,9 +45,22 @@ class OnvifPtzClient(private val config: CameraConfig) {
             Soap.xaddr(caps, "PTZ")?.let { ptzUrl = rebase(it) }
         }
         // 3. Profile token.
-        val profiles = post(mediaUrl, Soap.body(Soap.GET_PROFILES))
-        profileToken = Soap.profileTokens(profiles).firstOrNull()
+        val profilesXml = post(mediaUrl, Soap.body(Soap.GET_PROFILES))
+        profiles = Soap.mediaProfiles(profilesXml)
+        profileToken = Soap.profileTokens(profilesXml).firstOrNull()
             ?: throw OnvifException("Geen ONVIF-mediaprofiel gevonden")
+    }
+
+    var profiles: List<MediaProfile> = emptyList()
+        private set
+
+    /** Asks the camera for the RTSP address of every media profile. */
+    suspend fun streamUris(): List<StreamInfo> = withContext(Dispatchers.IO) {
+        if (profileToken == null) connect()
+        profiles.mapNotNull { p ->
+            runCatching { Soap.streamUri(post(mediaUrl, Soap.body(Soap.getStreamUri(p.token)))) }
+                .getOrNull()?.let { StreamInfo(p, it) }
+        }
     }
 
     suspend fun continuousMove(pan: Float, tilt: Float, zoom: Float = 0f) = call(ptzUrl) { t ->
@@ -135,6 +154,20 @@ object Soap {
 
     fun removePreset(token: String, preset: String) =
         "<tptz:RemovePreset><tptz:ProfileToken>${Xml.escape(token)}</tptz:ProfileToken><tptz:PresetToken>${Xml.escape(preset)}</tptz:PresetToken></tptz:RemovePreset>"
+
+    fun getStreamUri(token: String) =
+        "<trt:GetStreamUri><trt:StreamSetup><tt:Stream>RTP-Unicast</tt:Stream><tt:Transport><tt:Protocol>RTSP</tt:Protocol></tt:Transport></trt:StreamSetup>" +
+            "<trt:ProfileToken>${Xml.escape(token)}</trt:ProfileToken></trt:GetStreamUri>"
+
+    fun streamUri(xml: String): String? = Xml.text(xml, "Uri")?.let { Xml.unescape(it) }?.takeIf { it.startsWith("rtsp", true) }
+
+    /** Profiles with the resolution of their video encoder. */
+    fun mediaProfiles(xml: String): List<MediaProfile> =
+        Regex("<(?:[\\w-]+:)?Profiles\\s[^>]*?\\btoken=\"([^\"]*)\"[^>]*?(?:/>|>(.*?)</(?:[\\w-]+:)?Profiles>)", RegexOption.DOT_MATCHES_ALL)
+            .findAll(xml).map { m ->
+                val res = Xml.blocks(m.groupValues[2], "Resolution").firstOrNull() ?: ""
+                MediaProfile(m.groupValues[1], Xml.text(res, "Width")?.toIntOrNull() ?: 0, Xml.text(res, "Height")?.toIntOrNull() ?: 0)
+            }.toList()
 
     fun xaddr(caps: String, service: String): String? =
         Xml.blocks(caps, service).firstNotNullOfOrNull { Xml.text(it, "XAddr") }
