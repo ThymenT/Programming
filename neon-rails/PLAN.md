@@ -35,6 +35,7 @@ Dit document is het kompas voor de komende tijd. Elke nieuwe chat begint met dit
 | 3.67 | Fase 3, deel 2: power-ups 7 → 5, Booster weg (alles terugbetaald, save versie 3) | ✅ |
 | 3.70 | Fase 4, deel 1: kaart van Lumen, 15 klussen van Akte 1 met sterren, Spoed / Achtervolging / Ontsnapping / Stijl, radioberichten, Kiko en Juno via het verhaal | ✅ |
 | 3.70 | Fase 6, deel 1: contracten per wijk in de eindeloze run (3 doelen, gouden contract = +2 multiplier in de volgende wijk) | ✅ |
+| 3.71 | Fase 6, deel 2: gebeurtenissen Thief Drone en Golden Hour, de bezorgketting | ✅ |
 | volgende | Fase 4, deel 2: Escorte en Verkenning als echte mechaniek, stripscènes, tutorial wordt klus 1-1, set pieces (The Junction, The Tram, Crane Chase) | gepland |
 | later | Bordkrachten → uiterlijk komt samen met de Hover Tricks; renners via het verhaal komt met Akte 1 (Fase 4), zodat er niets verdwijnt zonder iets beters ervoor terug | gepland |
 

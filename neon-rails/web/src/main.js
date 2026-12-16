@@ -11,7 +11,7 @@ import { setLanguage } from './strings.js';
 import { hydrateIcons } from './icons.js';
 import { setupStage, viewLeft, viewSize } from './layout.js';
 
-const BUILD = '3.70.0';
+const BUILD = '3.71.0';
 window.NR_BUILD = BUILD;
 
 const params = new URLSearchParams(location.search);

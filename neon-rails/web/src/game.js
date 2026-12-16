@@ -610,7 +610,9 @@ export class Game {
     if (playIntro) this.introSeen = true;
     if (!playIntro) this.audio.play('drone'); // with the intro the siren comes as the drone arrives
     this.audio.setTheme(districtAt(0).id);
+    this.parcelChain = 0; this.goldenT = 0; document.body.classList.remove('golden');
     this.visit = null; this.visitsRun = 0; this.nextGold = false; this.goldMult = 0; this.openVisit(districtAt(0).id);
+    this.nextThief = 1400 + Math.random() * 900; // the first Thief Drone, somewhere in the second district
     // now and then a run opens with its own song (Electric Rain) until the first district change
     this.opener = !!this.audio.trackManifest && (this.mode === 'normal' || this.mode === 'route') && Math.random() < 0.35;
     this.audio.endedSlot = null;
@@ -1716,7 +1718,10 @@ export class Game {
     if (!P || P.state !== 'carried' || !P.atTarget) return;
     const carried = Math.max(0, this.dist - P.from);
     const clean = P.drops === 0;
-    const tip = Math.round((120 + carried * 0.18 / TEMPO.distK) * (clean ? 1.5 : 1) / 10) * 10;
+    // the delivery chain: every parcel delivered in a row this run pays more (x1, x1.5, x2 ... x3)
+    this.parcelChain = (this.parcelChain || 0) + 1;
+    const chainK = Math.min(3, 1 + 0.5 * (this.parcelChain - 1));
+    const tip = Math.round((120 + carried * 0.18 / TEMPO.distK) * (clean ? 1.5 : 1) * chainK / 10) * 10;
     this.save.coins += tip; this.runCoins += tip; this.coinsDirty = true;
     this.save.stats.parcels = (this.save.stats.parcels || 0) + 1;
     this.particles.emit(it.x, 1.4, -(it.d - this.dist), 0xffb347, 22, 7, 0.9, 0.7);
@@ -1724,13 +1729,14 @@ export class Game {
     this.audio.play('mission');
     this.rumble && this.rumble([30, 0.5, 40, 0, 60, 0.3]);
     this.highlight('DELIVERED!', 3);
-    this.ui.callout('DELIVERED!', '#ffb347', `+${tip.toLocaleString()} coins${clean ? ' · CLEAN HANDOFF' : ''}`);
+    this.ui.callout(this.parcelChain > 1 ? `DELIVERY CHAIN x${chainK}` : 'DELIVERED!', '#ffb347', `+${tip.toLocaleString()} coins${clean ? ' · CLEAN HANDOFF' : ''}`);
+    this.addXp(40 * this.parcelChain);
     this.track('parcels', 1);
     this.endParcel();
   }
 
   endParcel(lost = false) {
-    if (lost) this.ui.popup('PARCEL LOST');
+    if (lost) { this.ui.popup(this.parcelChain > 0 ? 'PARCEL LOST · CHAIN BROKEN' : 'PARCEL LOST'); this.parcelChain = 0; }
     this.parcel = null;
     this.parcelCool = this.time + 20;
     this.showCarried(false);
@@ -2659,6 +2665,9 @@ export class Game {
     }
     if (this.coinsDirty) { this.coinsDirty = false; this.ui.setCoins(this.runCoins, true); }
     if (this.routeRun) this.updateRoute();
+    else if (this.thief) this.updateThief();
+    else if (this.visit && this.state === 'running' && this.dist > (this.nextThief || 1e9) && this.runCoins >= 20 && !(this.boss && this.boss.active) && !this.pulse && this.pw.jetpack <= 0 && this.headstart <= 0 && !(this.goldenT > 0)) this.startRunEvent();
+    if (this.goldenT > 0) { this.goldenT -= this.lastDt || 0; if (this.goldenT <= 0) document.body.classList.remove('golden'); }
     if (this.comboDirty) { this.comboDirty = false; if (this.combo.count) this.ui.setCombo(this.combo.count, Math.max(0, this.combo.timer / this.comboWindow()), this.styleLevel()); }
     const sc = Math.floor(this.score);
     if (sc !== this.lastScoreShown) { this.ui.setScore(sc); this.lastScoreShown = sc; }
@@ -2911,6 +2920,30 @@ export class Game {
 
   // A Chase job: a HALO drone flies ahead with the parcel, low over the tracks, switching lanes.
   // Run in its lane to close in (it can't shake you there), then jump into it to grab the parcel.
+  // the endless run's Thief Drone: it swipes some of this run's coins and makes off with them;
+  // catch it within 15s and you get them back twice over
+  // something unexpected in the endless run, never during a Warden fight or a Pulse (PLAN.md 11.4)
+  startRunEvent() {
+    if (this.runCoins >= 20 && Math.random() < 0.55) { this.startThiefEvent(); return; }
+    // Golden Hour: for 15 seconds every coin counts twice
+    this.goldenT = 15;
+    document.body.classList.add('golden');
+    this.audio.play('mission');
+    this.ui.callout('GOLDEN HOUR', '#ffd21a', 'Every coin counts double for 15s');
+    this.nextThief = this.dist + 1900 + Math.random() * 1500;
+  }
+
+  startThiefEvent() {
+    const n = Math.min(150, Math.max(10, Math.round(this.runCoins * 0.3)));
+    this.runCoins -= n; this.save.coins = Math.max(0, this.save.coins - n); this.coinsDirty = true;
+    this.updateThief();
+    Object.assign(this.thief, { event: true, stolen: n, left: 15, gap: 12, lane: this.p.lane ?? 1 });
+    this.audio.play('drone'); this.vibrate(30);
+    this.ui.popup(`THIEF DRONE! −${n}`);
+    this.ui.radio('OMA FERRO', `A HALO drone just lifted ${n} coins off you. Get in its lane and jump into it, quick!`);
+    this.nextThief = this.dist + 1900 + Math.random() * 1500;
+  }
+
   updateThief() {
     const p = this.p, dt = Math.min(0.05, this.lastDt || 1 / 60);
     let T = this.thief;
@@ -2920,7 +2953,15 @@ export class Game {
       this.scene.add(d.root);
       T = this.thief = { root: d.root, gap: 46, lane: 1, x: 0, laneT: 3, caught: false, t: 0 };
     }
-    if (T.caught) { T.t += dt; T.root.position.y += dt * 9; T.root.position.z -= dt * 20; T.root.visible = T.t < 1.2; return; }
+    if (T.caught || T.gone) {
+      T.t += dt; T.root.position.y += dt * 9; T.root.position.z -= dt * 20; T.root.visible = T.t < 1.2;
+      if (T.event && T.t > 1.2) { this.scene.remove(T.root); this.thief = null; }
+      return;
+    }
+    if (T.event) {
+      T.left -= dt;
+      if (T.left <= 0 || this.state !== 'running') { T.gone = true; T.t = 0; this.ui.popup('IT GOT AWAY'); return; }
+    }
     T.t += dt;
     T.laneT -= dt;
     if (T.laneT <= 0) { // a new lane, never two steps at once
@@ -2938,9 +2979,10 @@ export class Game {
     T.root.rotation.z = (lx - T.x) * -0.15;
     T.root.visible = true;
     if (T.gap < 3.2 && same && p.y > 1.1) {
-      T.caught = true;
+      T.caught = true; T.t = 0; // (it flies off from here)
       this.audio.play('mission'); this.ui.flash('#ff4df0'); this.vibrate(40);
-      this.ui.popup('GOT IT BACK!');
+      if (T.event) { const back = T.stolen * 2; this.runCoins += back; this.save.coins += back; this.coinsDirty = true; T.t = 0; this.ui.popup(`GOT IT! +${back}`); }
+      else this.ui.popup('GOT IT BACK!');
       this.addCombo('tricks');
       this.track('thief', 1);
     }
@@ -3285,6 +3327,7 @@ export class Game {
     if (got && this.flow) got *= 2;
     if (got && this.mods.coins) got = Math.round(got * this.mods.coins);
     if (got && this.abil.kind === 'express') got *= 2;
+    if (got && this.goldenT > 0) got *= 2;
     if (got) this.chargeAbility(got * CHARGE.coin);
     if (got) {
       this.runCoins += got;

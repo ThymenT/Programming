@@ -43,6 +43,13 @@ The track runs through seven districts, each with its own buildings, ground, pro
 **Rooftop Line** (an elevated viaduct over the rooftops), **Frost Line** (snowfall, pines) and **Sunset Boardwalk** (open sea, palms).
 A full day–night cycle runs as you go, with clouds, sunsets, stars and lit windows.
 
+### New in 3.71: surprises on the road (phase 6 of the 4.0 plan, part 2)
+
+- **Thief Drone:** now and then in the endless run, a HALO drone swipes some of this run's coins and flies off low over the tracks. Get into its lane to close in and jump into it within 15 seconds: you get the coins back twice over. Miss it and it's gone.
+- **Golden Hour:** for 15 seconds every coin counts double; the coin counter glows gold.
+- **Delivery chain:** every parcel delivered in a row this run pays more (x1, x1.5, x2, up to x3) and gives Courier Rank XP. A lost parcel breaks the chain, not the run.
+- The two events never come during a Warden fight, a Pulse section, a jet pack ride or a Rail Launch, and never on top of each other.
+
 ### New in 3.70: the map of Lumen and Act 1 (phase 4 of the 4.0 plan, part 1)
 
 - **MAP opens the map of Lumen:** eight stations on one metro line. Downtown, Old Town and Harbor (Act 1) are playable; the other five are dark until Act 2.
