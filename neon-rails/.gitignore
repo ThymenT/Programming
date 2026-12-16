@@ -5,3 +5,7 @@ web/node_modules/
 *.idsig
 __pycache__/
 dist/
+
+# screenshots written by tools/tests (storytest.js, routes.js) when run from the project folder
+st/
+rt/
